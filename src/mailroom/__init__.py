@@ -1,3 +1,6 @@
+import sys
+
+
 def count_subscribers(path):
     with open(path) as file:
         lines = file.read().splitlines()
@@ -18,4 +21,11 @@ def count_in_group(path, group):
 
 
 def main() -> None:
-    print("Hello from mailroom!")
+    path = "data/subscribers.csv"
+    words = sys.argv[1:]
+    if words == ["subscribers"]:
+        print("Total:", count_subscribers(path))
+        for group in ["tea-curious", "gift-buyers", "daily-drinkers"]:
+            print(group + ":", count_in_group(path, group))
+    else:
+        print("Usage: uv run mailroom subscribers")
