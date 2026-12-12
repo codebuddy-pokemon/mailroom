@@ -14,3 +14,4 @@ actually happened and what surprised you.
 | 2: new subscribers on 20 Nov 2026 (by hand) | 7 | | |
 | 2: first Monday of December 2026 | 7 December 2026 | | |
 | 2: first Monday of January 2027 | 4 January 2027 | | |
+| 2: run checks.py with placeholder functions | Step 1 checks still pass; stops on the first Step 2 check (is_new for 21 Oct) with an AssertionError and that check's message; no "All checks passed!" | Exactly that: `AssertionError: expected 21 Oct to count as new on 20 Nov (the edge is included)` on line 18 | |
