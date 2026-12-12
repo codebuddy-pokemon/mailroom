@@ -20,6 +20,21 @@ def count_in_group(path, group):
     return count
 
 
+def is_new(joined_on, run_date):
+    # Placeholder: real code comes after the checks fail.
+    return False
+
+
+def count_new(path, run_date):
+    # Placeholder: real code comes after the checks fail.
+    return 0
+
+
+def first_monday(year, month):
+    # Placeholder: real code comes after the checks fail.
+    return None
+
+
 def main() -> None:
     path = "data/subscribers.csv"
     words = sys.argv[1:]

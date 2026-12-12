@@ -10,3 +10,7 @@ actually happened and what surprised you.
 | 1: run checks.py with real counting code | All checks passed | `All checks passed!` | |
 | 1: `uv run mailroom subscribers` | Total: 24, then 8 for each group | Exactly that: Total: 24 / tea-curious: 8 / gift-buyers: 8 / daily-drinkers: 8 | |
 | 1: `uv run mailroom` with nothing after | Usage: uv run mailroom subscribers | Exactly that | |
+| 2: is 21 Oct 2026 in "the last 30 days" on 20 Nov 2026? | Yes. 20 Nov minus 30 days is exactly 21 Oct, so the edge day is included | | |
+| 2: new subscribers on 20 Nov 2026 (by hand) | 7 | | |
+| 2: first Monday of December 2026 | 7 December 2026 | | |
+| 2: first Monday of January 2027 | 4 January 2027 | | |
