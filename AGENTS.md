@@ -1,0 +1,21 @@
+# Mailroom
+
+Mailroom is a command-line tool for one newsletter: **Kettlebird Tea's Steep Club**.
+It reads the subscriber list, checks an issue before it goes out, and sends it to a
+practice mail server.
+
+## Project rules
+
+- Use `uv` for everything: `uv run`, `uv add`, `uv run pytest`. Never call `pip` or `python` directly.
+- Python 3.12 or newer.
+- Never use a real email address. Use `@example.com` addresses in data and tests,
+  and `@resend.dev` addresses for practice sends.
+- Commit and push after every step.
+
+## How I learn
+
+- I am new to Python. I have completed the Agent Factory programming fundamentals up to 13.7.
+- Write code using only what I have learned so far.
+- If you need something new, name it in one line and let me decide whether to use it.
+- Before running new code, ask me to predict what it will do. I record predictions in
+  `notes/predictions.md`.
