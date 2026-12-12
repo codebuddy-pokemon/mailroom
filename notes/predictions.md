@@ -7,3 +7,4 @@ actually happened and what surprised you.
 |------|---------------|------------------------|----------------|
 | 1: count subscribers | 24 subscribers in total; 8 in each group (tea-curious, gift-buyers, daily-drinkers) | | |
 | 1: run checks.py with placeholder functions | All checks passed | Stopped on the first check: `AssertionError: expected 24 subscribers in total` | |
+| 1: run checks.py with real counting code | All checks passed | `All checks passed!` | |
