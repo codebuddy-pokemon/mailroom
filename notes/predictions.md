@@ -37,3 +37,12 @@ actually happened and what surprised you.
 | 5 Modify: Preview first, Subject on line 2 | Expected: one problem, subject is not the first line. I think the code gets this wrong: it looks at every line, finds the subject, gives back [] | I was right: it failed. `assert [] == ['subject is not the first line']`. `1 failed, 15 passed` | Looking at every line means the code never checks where the subject is |
 | 5 Modify: lowercase `subject:` as the first line | Expected: one problem, subject line is missing. I think the code gets this right: startswith("Subject:") is case sensitive | I was right: it passed | startswith is case sensitive, so "subject:" is not "Subject:" |
 | 5 Modify: add `if line != lines[0]` so the subject must be the first line | All 16 pass, "16 passed". The line-2 subject now gives subject is not the first line; the others still pass because their Subject line is first or missing | Exactly that: `16 passed in 0.01s`. No expected answer changed | A failing test showed a gap in the code; the fix was the code, not the answer |
+| 6: case 1, issues/issue-01.md as it is | No problems: [] | | |
+| 6: case 2, preview of exactly 90 characters | [] ok | | |
+| 6: case 3, preview of 91 characters | One problem: preview is longer than 90 characters | | |
+| 6: case 4, no Preview line as the second line | One problem: preview line is missing | | |
+| 6: case 5, body says "Hi there," with no {{first_name}} | One problem: greeting has no {{first_name}} | | |
+| 6: case 6, two links (an http:// link still counts) | One problem: there must be exactly one link | | |
+| 6: case 7, no link at all | One problem: there must be exactly one link | | |
+| 6: case 8, no footer and no greeting | Two problems: greeting has no {{first_name}}, footer is missing | | |
+| 6: case 9, "You're getting this because" but no Unsubscribe line | One problem: footer is missing | | |

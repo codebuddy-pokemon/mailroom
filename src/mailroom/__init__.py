@@ -67,6 +67,11 @@ def check_subject(issue_text):
     return ["subject line is missing"]
 
 
+def check_issue(issue_text):
+    # Placeholder: not written yet. Step 6 runs the tests against this first.
+    return None
+
+
 def main() -> None:
     path = "data/subscribers.csv"
     words = sys.argv[1:]

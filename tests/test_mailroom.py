@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject
+from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject, check_issue
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -89,3 +89,65 @@ def test_a_subject_that_is_not_the_first_line_is_one_problem():
 def test_a_lowercase_subject_line_counts_as_missing():
     issue = "subject: The Steep Club opens Monday\nPreview: Hello\n"
     assert check_subject(issue) == ["subject line is missing"]
+
+
+# Step 6: the rest of the rules (rules 2 to 5). Mevrick's nine cases.
+# Each case starts from the real issue-01 and changes one part with replace.
+# The expected answers never change.
+
+with open("issues/issue-01.md") as file:
+    ISSUE_01 = file.read()
+
+PREVIEW_01 = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box free."
+GREETING_01 = "Hi {{first_name}},"
+LINK_01 = "[Join The Steep Club](https://kettlebird.example/steep-club)"
+FOOTER_01 = "You're getting this because you joined the Kettlebird Tea waitlist.\nKettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}"
+UNSUBSCRIBE_01 = "Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}"
+
+
+def test_case_1_the_real_issue_01_has_no_problems():
+    assert check_issue(ISSUE_01) == []
+
+
+def test_case_2_a_preview_of_exactly_90_characters_is_ok():
+    # The preview text after "Preview: " is 90 characters.
+    preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!"
+    issue = ISSUE_01.replace(PREVIEW_01, preview)
+    assert check_issue(issue) == []
+
+
+def test_case_3_a_preview_of_91_characters_is_too_long():
+    preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!!"
+    issue = ISSUE_01.replace(PREVIEW_01, preview)
+    assert check_issue(issue) == ["preview is longer than 90 characters"]
+
+
+def test_case_4_no_preview_line_as_the_second_line_is_one_problem():
+    issue = ISSUE_01.replace(PREVIEW_01 + "\n", "")
+    assert check_issue(issue) == ["preview line is missing"]
+
+
+def test_case_5_hi_there_with_no_first_name_is_one_problem():
+    issue = ISSUE_01.replace(GREETING_01, "Hi there,")
+    assert check_issue(issue) == ["greeting has no {{first_name}}"]
+
+
+def test_case_6_two_links_is_one_problem_and_http_still_counts():
+    two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
+    issue = ISSUE_01.replace(LINK_01, two_links)
+    assert check_issue(issue) == ["there must be exactly one link"]
+
+
+def test_case_7_no_link_at_all_is_one_problem():
+    issue = ISSUE_01.replace(LINK_01, "")
+    assert check_issue(issue) == ["there must be exactly one link"]
+
+
+def test_case_8_no_footer_and_no_greeting_is_two_problems():
+    issue = ISSUE_01.replace(GREETING_01, "").replace(FOOTER_01, "")
+    assert check_issue(issue) == ["greeting has no {{first_name}}", "footer is missing"]
+
+
+def test_case_9_footer_with_no_unsubscribe_line_is_one_problem():
+    issue = ISSUE_01.replace(UNSUBSCRIBE_01, "")
+    assert check_issue(issue) == ["footer is missing"]
