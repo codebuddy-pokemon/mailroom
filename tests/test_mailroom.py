@@ -179,3 +179,11 @@ def test_two_links_point_at_the_second_link_line():
 def test_a_missing_greeting_has_no_line_number():
     issue = ISSUE_01.replace(GREETING_01, "Hi there,")
     assert check_issue_with_lines(issue) == ["greeting has no {{first_name}}"]
+
+
+# Step 6 Check review: {{first_name}} must be on the greeting line, not anywhere.
+
+def test_case_11_first_name_only_at_the_end_is_one_problem():
+    thanks = LINK_01 + "\n\nThanks, {{first_name}}!"
+    issue = ISSUE_01.replace(GREETING_01, "Hi there,").replace(LINK_01, thanks)
+    assert check_issue(issue) == ["greeting has no {{first_name}}"]
