@@ -30,3 +30,4 @@ actually happened and what surprised you.
 | 5: case 5, "The Steep Club opens Monday" (27, the real issue-01 subject) | Empty list, ok | | |
 | 5: case 6, "Founding members of The Steep Club get their very first tea box free" (68) | One problem: subject is longer than 50 characters | | |
 | 5: run the 6 new tests with placeholder check_subject (gives back None) | 8 old pass, 6 new fail: "6 failed, 8 passed". None is not [] or a list with a problem, so even the ok subjects fail | Exactly that: `6 failed, 8 passed`. Each failure shows `assert None == [...]` | |
+| 5: run tests with the real check_subject | All 14 pass, "14 passed". Empty gives subject is empty, 50 and 27 give [], 51 and 68 give longer than 50, no Subject line falls out of the loop and gives subject line is missing | Exactly that: `14 passed in 0.01s`. No expected answer changed after the code was written | Tests first: my answers came first and the code had to match them |

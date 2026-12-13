@@ -49,8 +49,19 @@ def first_monday(year, month):
 
 
 def check_subject(issue_text):
-    # Placeholder: not written yet. The real code comes after the tests fail.
-    return None
+    # Rule 1: the Subject line must be there, not empty, and 50 characters or fewer.
+    lines = issue_text.splitlines()
+    for line in lines:
+        if line.startswith("Subject:"):
+            # Skip the 8 characters of "Subject:", then trim spaces from both ends.
+            subject = line[8:].strip()
+            if subject == "":
+                return ["subject is empty"]
+            if len(subject) > 50:
+                return ["subject is longer than 50 characters"]
+            return []
+    # The loop finished without finding a Subject line.
+    return ["subject line is missing"]
 
 
 def main() -> None:
