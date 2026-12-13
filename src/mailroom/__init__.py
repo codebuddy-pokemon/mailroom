@@ -53,6 +53,9 @@ def check_subject(issue_text):
     lines = issue_text.splitlines()
     for line in lines:
         if line.startswith("Subject:"):
+            # Rule 1 says the issue must start with the Subject line.
+            if line != lines[0]:
+                return ["subject is not the first line"]
             # Skip the 8 characters of "Subject:", then trim spaces from both ends.
             subject = line[8:].strip()
             if subject == "":
