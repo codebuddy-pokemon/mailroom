@@ -23,3 +23,9 @@ actually happened and what surprised you.
 | 4: how many tests after moving checks.py to pytest (one per behavior)? | 8 tests, one for each assert now (4 from Step 1, 4 from Step 2) | pytest collected 8 items, one test per old assert | One behavior per test; the test name says what it checks, so no message is needed |
 | 4: what `uv run pytest` prints when all pass | A green line at the end like "8 passed in 0.02s" | `8 passed in 0.01s`, plus a PASSED line for every test (with -v) | pytest reports every test, not just the first failure |
 | 4: change the total test from 24 to 25. What does pytest show? | 7 pass, 1 fails (the total test). pytest keeps running the others and ends with "1 failed, 7 passed". The failure shows AssertionError with `assert 24 == 25` | Exactly that: `F.......`, `AssertionError: assert 24 == 25`, `where 24 = count_subscribers(...)`, `1 failed, 7 passed`. Put 24 back: `8 passed` | pytest shows the real value and where it came from, and still runs every other test. checks.py would have stopped at the first line |
+| 5: case 1, `Subject: ` (empty) | One problem: subject is empty | | |
+| 5: case 2, "Steep Club: five autumn teas to try this November!" (50) | Empty list, ok | | |
+| 5: case 3, "Steep Club: five autumn teas to try this November!!" (51) | One problem: subject is longer than 50 characters | | |
+| 5: case 4, no Subject line at all | One problem: subject line is missing | | |
+| 5: case 5, "The Steep Club opens Monday" (27, the real issue-01 subject) | Empty list, ok | | |
+| 5: case 6, "Founding members of The Steep Club get their very first tea box free" (68) | One problem: subject is longer than 50 characters | | |

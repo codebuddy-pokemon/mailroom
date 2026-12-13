@@ -48,6 +48,11 @@ def first_monday(year, month):
     return day
 
 
+def check_subject(issue_text):
+    # Placeholder: not written yet. The real code comes after the tests fail.
+    return None
+
+
 def main() -> None:
     path = "data/subscribers.csv"
     words = sys.argv[1:]

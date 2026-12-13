@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday
+from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -43,3 +43,37 @@ def test_first_monday_of_december_2026_is_the_7th():
 
 def test_first_monday_of_january_2027_is_the_4th():
     assert first_monday(2027, 1) == date(2027, 1, 4)
+
+
+# Step 5: is this subject line OK? (rule 1: 50 characters or fewer)
+# Mevrick's six cases. The expected answers never change.
+
+def test_an_empty_subject_is_one_problem():
+    issue = "Subject: \nPreview: Hello\n"
+    assert check_subject(issue) == ["subject is empty"]
+
+
+def test_a_subject_of_exactly_50_characters_is_ok():
+    issue = "Subject: Steep Club: five autumn teas to try this November!\nPreview: Hello\n"
+    assert check_subject(issue) == []
+
+
+def test_a_subject_of_51_characters_is_too_long():
+    issue = "Subject: Steep Club: five autumn teas to try this November!!\nPreview: Hello\n"
+    assert check_subject(issue) == ["subject is longer than 50 characters"]
+
+
+def test_an_issue_with_no_subject_line_is_one_problem():
+    issue = "Preview: Hello\n\nHi {{first_name}},\n"
+    assert check_subject(issue) == ["subject line is missing"]
+
+
+def test_the_real_issue_01_subject_is_ok():
+    with open("issues/issue-01.md") as file:
+        issue = file.read()
+    assert check_subject(issue) == []
+
+
+def test_a_subject_of_68_characters_is_too_long():
+    issue = "Subject: Founding members of The Steep Club get their very first tea box free\nPreview: Hello\n"
+    assert check_subject(issue) == ["subject is longer than 50 characters"]
