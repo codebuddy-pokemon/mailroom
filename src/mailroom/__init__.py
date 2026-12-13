@@ -81,8 +81,14 @@ def check_preview(issue_text):
 
 def check_greeting(issue_text):
     # Rule 3: greet the reader with {{first_name}}.
-    if "{{first_name}}" in issue_text:
-        return []
+    # The greeting line is the first line that starts with "Hi".
+    # The name must be on that line, not somewhere else in the issue.
+    for line in issue_text.splitlines():
+        if line.startswith("Hi"):
+            if "{{first_name}}" in line:
+                return []
+            return ["greeting has no {{first_name}}"]
+    # The loop finished without finding a "Hi" line.
     return ["greeting has no {{first_name}}"]
 
 
