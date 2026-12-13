@@ -77,3 +77,15 @@ def test_the_real_issue_01_subject_is_ok():
 def test_a_subject_of_68_characters_is_too_long():
     issue = "Subject: Founding members of The Steep Club get their very first tea box free\nPreview: Hello\n"
     assert check_subject(issue) == ["subject is longer than 50 characters"]
+
+
+# Step 5 Modify: Mevrick's two extra cases.
+
+def test_a_subject_that_is_not_the_first_line_is_one_problem():
+    issue = "Preview: Hello\nSubject: The Steep Club opens Monday\n"
+    assert check_subject(issue) == ["subject is not the first line"]
+
+
+def test_a_lowercase_subject_line_counts_as_missing():
+    issue = "subject: The Steep Club opens Monday\nPreview: Hello\n"
+    assert check_subject(issue) == ["subject line is missing"]
