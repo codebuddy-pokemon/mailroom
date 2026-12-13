@@ -151,3 +151,10 @@ def test_case_8_no_footer_and_no_greeting_is_two_problems():
 def test_case_9_footer_with_no_unsubscribe_line_is_one_problem():
     issue = ISSUE_01.replace(UNSUBSCRIBE_01, "")
     assert check_issue(issue) == ["footer is missing"]
+
+
+# Step 6: Mevrick's sign-off case (rule 5: a sign-off, then the footer).
+
+def test_case_10_no_steep_well_line_is_one_problem():
+    issue = ISSUE_01.replace("Steep well,\n", "")
+    assert check_issue(issue) == ["sign-off is missing"]
