@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject, check_issue
+from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject, check_issue, check_issue_with_lines
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -158,3 +158,24 @@ def test_case_9_footer_with_no_unsubscribe_line_is_one_problem():
 def test_case_10_no_steep_well_line_is_one_problem():
     issue = ISSUE_01.replace("Steep well,\n", "")
     assert check_issue(issue) == ["sign-off is missing"]
+
+
+# Step 6 Modify: a line number beside each problem.
+# Mevrick's answers: a problem on a line shows "line N: ", a missing thing shows no number.
+
+def test_a_91_character_preview_points_at_line_2():
+    preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!!"
+    issue = ISSUE_01.replace(PREVIEW_01, preview)
+    assert check_issue_with_lines(issue) == ["line 2: preview is longer than 90 characters"]
+
+
+def test_two_links_point_at_the_second_link_line():
+    # The extra link lands on line 12, after the first link and a blank line.
+    two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
+    issue = ISSUE_01.replace(LINK_01, two_links)
+    assert check_issue_with_lines(issue) == ["line 12: there must be exactly one link"]
+
+
+def test_a_missing_greeting_has_no_line_number():
+    issue = ISSUE_01.replace(GREETING_01, "Hi there,")
+    assert check_issue_with_lines(issue) == ["greeting has no {{first_name}}"]

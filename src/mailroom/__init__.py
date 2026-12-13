@@ -95,6 +95,16 @@ def check_link(issue_text):
     return ["there must be exactly one link"]
 
 
+def check_sign_off(issue_text):
+    # Rule 5: a sign-off before the footer, like "Steep well,".
+    # A sign-off is a line that ends with a comma and does not start with "Hi",
+    # so the greeting "Hi {{first_name}}," does not count.
+    for line in issue_text.splitlines():
+        if line.endswith(",") and not line.startswith("Hi"):
+            return []
+    return ["sign-off is missing"]
+
+
 def check_footer(issue_text):
     # Rule 5: both footer lines must be there, anywhere in the issue.
     has_reason = False
@@ -116,8 +126,14 @@ def check_issue(issue_text):
     problems = problems + check_preview(issue_text)
     problems = problems + check_greeting(issue_text)
     problems = problems + check_link(issue_text)
+    problems = problems + check_sign_off(issue_text)
     problems = problems + check_footer(issue_text)
     return problems
+
+
+def check_issue_with_lines(issue_text):
+    # Placeholder: not written yet. The Modify tests run against this first.
+    return None
 
 
 def main() -> None:
