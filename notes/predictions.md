@@ -57,3 +57,6 @@ actually happened and what surprised you.
 | 6 Modify: 91-character preview, with line numbers | line 2: preview is longer than 90 characters | | |
 | 6 Modify: two links, with line numbers | The line of the second link, because that is the extra one: line 12 | | |
 | 6 Modify: something missing (greeting, sign-off, footer) | No line number, just the message, because there is no line to point to | | |
+| 6 Modify: run tests with placeholder check_issue_with_lines | "3 failed, 26 passed": the 3 line-number tests fail because the placeholder gives back None | Exactly that: `3 failed, 26 passed` | |
+| 6 Modify: run tests with the real line numbers | "29 passed" | Exactly that: `29 passed in 0.02s`. No expected answer changed | |
+| 6 Modify: `mailroom check` on a 91-character preview and no greeting | Two lines and exit 1: `line 2: preview is longer than 90 characters` / `greeting has no {{first_name}}` | Exactly that, exit code 1. issue-01 still prints `OK`, exit code 0 | A missing thing has no line to point to, so it gets no number |

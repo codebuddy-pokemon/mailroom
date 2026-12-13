@@ -131,9 +131,36 @@ def check_issue(issue_text):
     return problems
 
 
+def line_number_for(problem, issue_text):
+    # Find the line a problem points at. 0 means there is no line to point to,
+    # because the thing is missing.
+    subject_problems = ["subject is empty", "subject is longer than 50 characters", "subject is not the first line"]
+    number = 0
+    links_seen = 0
+    for line in issue_text.splitlines():
+        number = number + 1
+        if problem in subject_problems and line.startswith("Subject:"):
+            return number
+        if problem == "preview is longer than 90 characters" and number == 2:
+            return number
+        if problem == "there must be exactly one link":
+            links_seen = links_seen + line.count("](http")
+            # The second link is the extra one.
+            if links_seen >= 2:
+                return number
+    return 0
+
+
 def check_issue_with_lines(issue_text):
-    # Placeholder: not written yet. The Modify tests run against this first.
-    return None
+    # The same problems as check_issue, with "line N: " in front when there is a line.
+    result = []
+    for problem in check_issue(issue_text):
+        number = line_number_for(problem, issue_text)
+        if number == 0:
+            result = result + [problem]
+        else:
+            result = result + ["line " + str(number) + ": " + problem]
+    return result
 
 
 def main() -> None:
@@ -146,7 +173,7 @@ def main() -> None:
     elif len(words) == 2 and words[0] == "check":
         with open(words[1]) as file:
             issue_text = file.read()
-        problems = check_issue(issue_text)
+        problems = check_issue_with_lines(issue_text)
         if problems == []:
             print("OK")
         else:
