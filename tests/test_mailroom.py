@@ -91,6 +91,14 @@ def test_a_lowercase_subject_line_counts_as_missing():
     assert check_subject(issue) == ["subject line is missing"]
 
 
+# Step 7: how long is an emoji? Mevrick's decision: length is what len() counts.
+# The thumbs-up with a skin tone is 2 code points, so len() gives 51,
+# even though a reader sees 50.
+def test_an_emoji_with_a_skin_tone_counts_as_2_so_this_subject_is_too_long():
+    issue = "Subject: 👍🏽 Thanks for joining The Steep Club, box is on us!\nPreview: Hello\n"
+    assert check_subject(issue) == ["subject is longer than 50 characters"]
+
+
 # Step 6: the rest of the rules (rules 2 to 5). Mevrick's nine cases.
 # Each case starts from the real issue-01 and changes one part with replace.
 # The expected answers never change.

@@ -65,3 +65,5 @@ actually happened and what surprised you.
 | 6 Check review: run tests after the fix (name must be on the first "Hi" line) | "30 passed" | Exactly that: `30 passed in 0.02s`. No expected answer changed. issue-01 still prints `OK` | A fresh review found a gap the tests missed; a new case showed it, then the code was fixed |
 | 7: subject `👍🏽 Thanks for joining`, how many characters does a reader see? | 20: the emoji is 1, then a space and "Thanks for joining" (18) | | |
 | 7: what does Python's `len()` give back for it? | 21, because the thumbs-up with a skin tone is 2 code points stuck together | Exactly that: `21`. The emoji is U+1F44D (thumbs up) then U+1F3FD (skin tone). As UTF-8 bytes it is 27 | A reader and Python can count the same text differently |
+| 7: my decision | Count length as what `len()` counts: simple, it is what the code does now, and a little strict is safe | | |
+| 7: case 12, subject "👍🏽 Thanks for joining The Steep Club, box is on us!" (len() 51, a reader sees 50) | One problem: subject is longer than 50 characters | | |
