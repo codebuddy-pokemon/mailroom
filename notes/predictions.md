@@ -20,5 +20,5 @@ actually happened and what surprised you.
 | 3: last line of the error | `ValueError: day is out of range for month` | Exactly that | The last line names the kind of error and why |
 | 3: which of my functions the error names | The one that calls fromisoformat on the join date; I think is_new, called from count_new | It named count_new, line 37: `joined_on = date.fromisoformat(parts[4])`. is_new never ran | Read tracebacks bottom-up. count_new turns text into a date; is_new only gets a finished date. The fix was the data, restored from git, not the code |
 | 3: restore Jonas's date from git, run checks.py | | Jonas back to 2026-10-15; `All checks passed!` | |
-| 4: how many tests after moving checks.py to pytest (one per behavior)? | 8 tests, one for each assert now (4 from Step 1, 4 from Step 2) | | |
-| 4: what `uv run pytest` prints when all pass | A green line at the end like "8 passed in 0.02s" | | |
+| 4: how many tests after moving checks.py to pytest (one per behavior)? | 8 tests, one for each assert now (4 from Step 1, 4 from Step 2) | pytest collected 8 items, one test per old assert | One behavior per test; the test name says what it checks, so no message is needed |
+| 4: what `uv run pytest` prints when all pass | A green line at the end like "8 passed in 0.02s" | `8 passed in 0.01s`, plus a PASSED line for every test (with -v) | pytest reports every test, not just the first failure |

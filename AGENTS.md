@@ -14,10 +14,10 @@ practice mail server.
 
 ## How I learn
 
-- I am new to Python. I have completed the Agent Factory programming fundamentals up to 13.10 (errors and tracebacks).
+- I am new to Python. I have completed the Agent Factory programming fundamentals up to 13.11 (tests first).
 - Write code using only what I have learned so far.
 - If you need something new, name it in one line and let me decide whether to use it.
 - Before running new code, ask me to predict what it will do. I record predictions in
   `notes/predictions.md`.
 - Show me the full error before changing anything.
-- Behaviors first: I give the expected answers, you write them as checks, show them failing, then write the code.
+- Behaviors first: I give the expected answers, you write them as pytest tests in `tests/`, show them failing, then write the code.

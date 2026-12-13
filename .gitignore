@@ -11,3 +11,4 @@ wheels/
 
 # macOS folder files
 .DS_Store
+.pytest_cache/
