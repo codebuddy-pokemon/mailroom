@@ -46,3 +46,6 @@ actually happened and what surprised you.
 | 6: case 7, no link at all | One problem: there must be exactly one link | | |
 | 6: case 8, no footer and no greeting | Two problems: greeting has no {{first_name}}, footer is missing | | |
 | 6: case 9, "You're getting this because" but no Unsubscribe line | One problem: footer is missing | | |
+| 6: run the 9 new tests with placeholder check_issue (gives back None) | 16 old pass, 9 new fail: "9 failed, 16 passed", because None is not a list | Exactly that: `9 failed, 16 passed`. Each failure shows `assert None == [...]` | |
+| 6: run tests with the real checks | "25 passed" | Exactly that: `25 passed in 0.02s`. No expected answer changed | |
+| 6: `uv run mailroom check issues/issue-01.md` | Says the issue has no problems, like "no problems found", and exits with 0 | It printed `OK` and exited with 0. Right idea, different words: the guide asks for OK | |

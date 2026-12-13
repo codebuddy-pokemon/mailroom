@@ -67,9 +67,57 @@ def check_subject(issue_text):
     return ["subject line is missing"]
 
 
+def check_preview(issue_text):
+    # Rule 2: the second line must be "Preview: ..." with 90 characters or fewer.
+    lines = issue_text.splitlines()
+    if len(lines) < 2 or not lines[1].startswith("Preview:"):
+        return ["preview line is missing"]
+    # Skip the 8 characters of "Preview:", then trim spaces from both ends.
+    preview = lines[1][8:].strip()
+    if len(preview) > 90:
+        return ["preview is longer than 90 characters"]
+    return []
+
+
+def check_greeting(issue_text):
+    # Rule 3: greet the reader with {{first_name}}.
+    if "{{first_name}}" in issue_text:
+        return []
+    return ["greeting has no {{first_name}}"]
+
+
+def check_link(issue_text):
+    # Rule 4: exactly one link written as [Button text](https://...).
+    # "](http" matches both https:// and http:// links.
+    # {{unsubscribe_url}} is not written this way, so it does not count.
+    if issue_text.count("](http") == 1:
+        return []
+    return ["there must be exactly one link"]
+
+
+def check_footer(issue_text):
+    # Rule 5: both footer lines must be there, anywhere in the issue.
+    has_reason = False
+    has_unsubscribe = False
+    for line in issue_text.splitlines():
+        if line.startswith("You're getting this because"):
+            has_reason = True
+        if "Unsubscribe: {{unsubscribe_url}}" in line:
+            has_unsubscribe = True
+    if has_reason and has_unsubscribe:
+        return []
+    return ["footer is missing"]
+
+
 def check_issue(issue_text):
-    # Placeholder: not written yet. Step 6 runs the tests against this first.
-    return None
+    # Run every rule, in order, and collect all the problems in one list.
+    problems = []
+    problems = problems + check_subject(issue_text)
+    problems = problems + check_preview(issue_text)
+    problems = problems + check_greeting(issue_text)
+    problems = problems + check_link(issue_text)
+    problems = problems + check_footer(issue_text)
+    return problems
 
 
 def main() -> None:
@@ -79,5 +127,17 @@ def main() -> None:
         print("Total:", count_subscribers(path))
         for group in ["tea-curious", "gift-buyers", "daily-drinkers"]:
             print(group + ":", count_in_group(path, group))
+    elif len(words) == 2 and words[0] == "check":
+        with open(words[1]) as file:
+            issue_text = file.read()
+        problems = check_issue(issue_text)
+        if problems == []:
+            print("OK")
+        else:
+            for problem in problems:
+                print(problem)
+            # Exit code 1 tells the shell the check failed.
+            sys.exit(1)
     else:
         print("Usage: uv run mailroom subscribers")
+        print("       uv run mailroom check <issue file>")
