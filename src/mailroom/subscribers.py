@@ -100,17 +100,18 @@ def read_rows(path: str) -> tuple[list[tuple[int, Subscriber]], list[Rejected]]:
     return accepted, rejected
 
 
-def our_rules(subscriber: Subscriber, run_date: date) -> str:
+def our_rules(subscriber: Subscriber, run_date: date | None) -> str:
     # Our own rules check the meaning. The model already checked the shape.
     # Gives back the reason a row is wrong for us, or "" if it is fine.
     if not subscriber.email.endswith("@example.com"):
         return "email: not an @example.com address"
-    if subscriber.joined_on > run_date:
+    # With no run date there is nothing to compare, so only the email rule runs.
+    if run_date is not None and subscriber.joined_on > run_date:
         return "joined_on: after the run date"
     return ""
 
 
-def import_with_our_rules(path: str, run_date: date) -> tuple[list[Subscriber], list[Rejected]]:
+def import_with_our_rules(path: str, run_date: date | None) -> tuple[list[Subscriber], list[Rejected]]:
     # First the model, then our own rules on every row the model accepted.
     accepted, rejected = read_rows(path)
     kept = []

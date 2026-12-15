@@ -35,7 +35,7 @@ def explain(status_code: int, body: dict[str, object], email_id: str) -> str:
     return "the server said no (" + str(status_code) + "): " + str(body.get("message", ""))
 
 
-WAITS = [0.5, 1.0]
+WAITS = [1.0, 2.0]
 
 
 def is_worth_retrying(status_code: int) -> bool:
@@ -50,14 +50,14 @@ def with_retry(
     on_retry: Callable[[int, float], None] | None = None,
 ) -> tuple[int, dict[str, object]]:
     # At most 3 tries, waiting longer each time (WAITS). Retries only after no connection,
-    # a timeout, a 429 or a 5xx. Gives back the last answer, or raises the last connection error.
+    # a 429 or a 5xx (Mevrick's rule: not after a timeout). Gives back the last answer, or raises the last connection error.
     try_number = 1
     while True:
         try:
             status_code, answer = attempt()
             if not is_worth_retrying(status_code) or try_number > len(WAITS):
                 return status_code, answer
-        except (httpx.ConnectError, httpx.TimeoutException):
+        except httpx.ConnectError:
             if try_number > len(WAITS):
                 raise
         wait = WAITS[try_number - 1]

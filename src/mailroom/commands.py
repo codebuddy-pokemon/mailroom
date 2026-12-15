@@ -5,12 +5,12 @@ import os
 import sys
 import time
 from pathlib import Path
-from datetime import date
 
 from pydantic import ValidationError
 
 from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
+from mailroom.send_date import BadRunDate, read_run_date
 from mailroom.checks import check_issue_with_lines
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text, build_plan
 from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once, idempotency_key
@@ -25,6 +25,9 @@ def main() -> None:
         sys.exit(2)
     except WrongColumnsError as error:
         print("Stopped: the first line of " + str(error) + " must be exactly: " + COLUMNS)
+        sys.exit(2)
+    except BadRunDate as error:
+        print("Stopped: " + str(error) + ".")
         sys.exit(2)
     except SendRefused as error:
         print("Stopped: " + str(error) + ". Nothing was sent.")
@@ -70,9 +73,9 @@ def run(words: list[str]) -> None:
         # --strict: stop at the first problem, by row.
         words.remove("--strict")
         if len(words) == 4 and words[2] == "--run-date":
-            accepted, rejected = import_with_our_rules(words[1], date.fromisoformat(words[3]))
+            accepted, rejected = import_with_our_rules(words[1], read_run_date(words[3]))
         else:
-            accepted, rejected = import_subscribers(words[1])
+            accepted, rejected = import_with_our_rules(words[1], None)
         if rejected != []:
             first = rejected[0]
             for problem in rejected:
@@ -85,10 +88,10 @@ def run(words: list[str]) -> None:
     elif words[:1] == ["import"] and len(words) in [2, 4]:
         if len(words) == 4 and words[2] == "--run-date":
             # With a run date: the model, then our own rules.
-            accepted, rejected = import_with_our_rules(words[1], date.fromisoformat(words[3]))
+            accepted, rejected = import_with_our_rules(words[1], read_run_date(words[3]))
         else:
-            # Without a run date: the model only.
-            accepted, rejected = import_subscribers(words[1])
+            # Without a run date: the model, then the @example.com rule (no date rule).
+            accepted, rejected = import_with_our_rules(words[1], None)
         for subscriber in accepted:
             print("accepted:", subscriber.full_name)
         if rejected != []:
@@ -102,7 +105,7 @@ def run(words: list[str]) -> None:
             print_problems(rejected)
             sys.exit(1)
         os.makedirs("outbox", exist_ok=True)
-        problems = write_plan(issue, subscribers, date.fromisoformat(words[4]), "outbox/plan.json")
+        problems = write_plan(issue, subscribers, read_run_date(words[4]), "outbox/plan.json")
         if problems != []:
             for problem in problems:
                 print(problem)
@@ -122,7 +125,7 @@ def run(words: list[str]) -> None:
         if rejected != []:
             print_problems(rejected)
             sys.exit(1)
-        plan = build_plan(issue, subscribers, date.fromisoformat(words[3]))
+        plan = build_plan(issue, subscribers, read_run_date(words[3]))
         emails = []
         for entry in plan.entries:
             emails = emails + [(entry.to, entry.subject, entry.text)]
