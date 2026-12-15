@@ -4,6 +4,7 @@ import asyncio
 import os
 import sys
 import time
+from pathlib import Path
 from datetime import date
 
 from pydantic import ValidationError
@@ -12,7 +13,7 @@ from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text, build_plan
-from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once
+from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once, idempotency_key
 
 
 def main() -> None:
@@ -121,10 +122,10 @@ def run(words: list[str]) -> None:
         latency = float(words[5])
         start = time.perf_counter()
         if len(words) == 8 and words[6] == "--at-once":
-            ids = asyncio.run(send_at_once(emails, latency, int(words[7])))
+            ids = asyncio.run(send_at_once(emails, latency, int(words[7]), Path(words[1]).stem))
             how = "at most " + words[7] + " at once"
         else:
-            ids = send_one_by_one(emails, latency)
+            ids = send_one_by_one(emails, latency, Path(words[1]).stem)
             how = "one by one"
         seconds = time.perf_counter() - start
         print("Sent " + str(len(ids)) + " emails " + how + " in " + str(round(seconds, 1)) + " seconds.")
@@ -151,7 +152,8 @@ def run(words: list[str]) -> None:
             print("Nothing was sent.")
             sys.exit(1)
         # One practice email has no subscriber behind it, so the greeting says "Hi there,".
-        status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"))
+        key = idempotency_key(Path(words[1]).stem, words[3])
+        status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"), key)
         print("Status code:", status_code)
         print("Id:", email_id)
         email = get_email(email_id)

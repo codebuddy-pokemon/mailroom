@@ -23,6 +23,9 @@ practice mail server.
 - The key and the address come from the environment. Sending works only against localhost.
 - Handle each status on purpose. Never retry a 4xx.
 - Send with a limit on how many at once.
+- Retry only what can succeed later, and every send has an idempotency key.
+- Mailroom sends with httpx, not the resend SDK: our version has the guards, the retry and
+  the keys, and the SDK defaults to the real service. (Claude's choice, Mevrick to review.)
 
 ## How I learn
 

@@ -33,18 +33,73 @@ def explain(status_code: int, body: dict[str, object], email_id: str) -> str:
     return "the server said no (" + str(status_code) + "): " + str(body.get("message", ""))
 
 
-def request(method: str, path: str, body: dict[str, str] | None, email_id: str) -> tuple[int, dict[str, object]]:
-    # One request, no retries. Gives back the status code and the JSON body, or raises SendFailed with a plain message.
+WAITS = [0.5, 1.0]
+
+
+def is_worth_retrying(status_code: int) -> bool:
+    # Retry only what can succeed later: too many requests (429) or a server error (5xx).
+    # A 4xx means our request is wrong, so asking again gets the same answer.
+    return status_code == 429 or status_code >= 500
+
+
+def with_retry(
+    attempt: Callable[[], tuple[int, dict[str, object]]],
+    sleep: Callable[[float], None] = time.sleep,
+    on_retry: Callable[[int, float], None] | None = None,
+) -> tuple[int, dict[str, object]]:
+    # At most 3 tries, waiting longer each time (WAITS). Retries only after no connection,
+    # a timeout, a 429 or a 5xx. Gives back the last answer, or raises the last connection error.
+    try_number = 1
+    while True:
+        try:
+            status_code, answer = attempt()
+            if not is_worth_retrying(status_code) or try_number > len(WAITS):
+                return status_code, answer
+        except (httpx.ConnectError, httpx.TimeoutException):
+            if try_number > len(WAITS):
+                raise
+        wait = WAITS[try_number - 1]
+        if on_retry is not None:
+            on_retry(try_number, wait)
+        sleep(wait)
+        try_number = try_number + 1
+
+
+def idempotency_key(issue_name: str, to: str) -> str:
+    # The same issue to the same person always gets the same key,
+    # so a retry can never send them a second copy.
+    return issue_name + "/" + to
+
+
+def request(
+    method: str,
+    path: str,
+    body: dict[str, str] | None,
+    email_id: str,
+    key: str = "",
+    on_retry: Callable[[int, float], None] | None = None,
+) -> tuple[int, dict[str, object]]:
+    # One request, retried only when it can succeed later. Gives back the status code
+    # and the JSON body, or raises SendFailed with a plain message.
     url = api_url()
+    headers = {"Authorization": "Bearer " + api_key()}
+    if key != "":
+        headers["Idempotency-Key"] = key
+
+    def attempt() -> tuple[int, dict[str, object]]:
+        response = httpx.request(method, url + path, headers=headers, json=body)
+        return response.status_code, response.json()
+
     try:
-        response = httpx.request(method, url + path, headers={"Authorization": "Bearer " + api_key()}, json=body)
+        status_code, answer = with_retry(attempt, time.sleep, on_retry)
     except httpx.ConnectError:
         raise SendFailed("the practice server is not running at " + url + ". Start it with: " + START_SERVER)
-    answer = response.json()
-    problem = explain(response.status_code, answer, email_id)
+    except httpx.TimeoutException:
+        raise SendFailed("the server at " + url + " did not answer in time")
+    problem = explain(status_code, answer, email_id)
     if problem != "":
         raise SendFailed(problem)
-    return response.status_code, answer
+    return status_code, answer
 
 
 def api_url() -> str:
@@ -76,13 +131,19 @@ def email_body(to: str, subject: str, text: str) -> dict[str, str]:
     return {"from": FROM, "to": to, "subject": subject, "text": text}
 
 
-def send_email(to: str, subject: str, text: str) -> tuple[int, str]:
+def send_email(
+    to: str,
+    subject: str,
+    text: str,
+    key: str = "",
+    on_retry: Callable[[int, float], None] | None = None,
+) -> tuple[int, str]:
     # Both guards run before any request. Gives back the status code and the email's id.
     url = api_url()
     for problem in [check_address(url), check_recipient(to)]:
         if problem != "":
             raise SendRefused(problem)
-    status_code, answer = request("POST", "/emails", email_body(to, subject, text), "")
+    status_code, answer = request("POST", "/emails", email_body(to, subject, text), "", key, on_retry)
     return status_code, str(answer.get("id", ""))
 
 
@@ -96,13 +157,13 @@ def get_email(email_id: str) -> dict[str, str]:
     return {"status": str(email.get("status", "")), "created_at": str(email.get("created_at", ""))}
 
 
-def send_one_by_one(emails: list[tuple[str, str, str]], latency: float) -> list[str]:
+def send_one_by_one(emails: list[tuple[str, str, str]], latency: float, issue_name: str) -> list[str]:
     # Send each (to, subject, text) in turn. Wait `latency` seconds before each request,
     # to stand in for the internet. Gives back the ids, in order.
     ids = []
     for to, subject, text in emails:
         time.sleep(latency)
-        status_code, email_id = send_email(to, subject, text)
+        status_code, email_id = send_email(to, subject, text, idempotency_key(issue_name, to))
         ids = ids + [email_id]
     return ids
 
@@ -119,7 +180,7 @@ async def run_limited[T, R](items: list[T], worker: Callable[[T], Awaitable[R]],
     return await asyncio.gather(*[one(item) for item in items])
 
 
-async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit: int) -> list[str]:
+async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit: int, issue_name: str) -> list[str]:
     # The same send as send_one_by_one, at most `limit` at a time. Gives back the ids, in order.
     url = api_url()
     for to, subject, text in emails:
@@ -136,7 +197,7 @@ async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit
             try:
                 response = await client.post(
                     url + "/emails",
-                    headers={"Authorization": "Bearer " + api_key()},
+                    headers={"Authorization": "Bearer " + api_key(), "Idempotency-Key": idempotency_key(issue_name, to)},
                     json=email_body(to, subject, text),
                 )
             except httpx.ConnectError:
