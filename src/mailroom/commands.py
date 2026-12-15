@@ -181,6 +181,8 @@ def run(words: list[str]) -> None:
         email = get_email(words[1])
         print("Status:", email["status"])
         print("Created:", email["created_at"])
+    elif words == ["version"]:
+        print("mailroom 0.1.0")
     elif words == ["report"]:
         # How many each group got, and any failures, from the last send.
         log = read_sent("outbox/sent.json")
