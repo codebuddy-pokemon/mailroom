@@ -28,6 +28,9 @@ def main() -> None:
     except WrongColumnsError as error:
         print("Stopped: the first line of " + str(error) + " must be exactly: " + COLUMNS)
         sys.exit(2)
+    except MissingSubscribersFile as error:
+        print("Stopped: " + str(error) + ".")
+        sys.exit(2)
     except BadRunDate as error:
         print("Stopped: " + str(error) + ".")
         sys.exit(2)
@@ -51,12 +54,18 @@ def log_retry(try_number: int, wait: float) -> None:
     print("try " + str(try_number) + " failed, waiting " + str(wait) + " seconds")
 
 
+class MissingSubscribersFile(Exception):
+    pass
+
+
 def take_subscribers_option(words: list[str]) -> tuple[str, list[str]]:
     # "--subscribers <csv file>" picks another subscriber list, like the studio's.
     # Gives back the file and the words without the option.
     if "--subscribers" not in words:
         return "data/subscribers.csv", words
     place = words.index("--subscribers")
+    if place + 1 >= len(words):
+        raise MissingSubscribersFile("--subscribers needs a csv file after it")
     return words[place + 1], words[:place] + words[place + 2:]
 
 

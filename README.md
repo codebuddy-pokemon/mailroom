@@ -169,7 +169,7 @@ uv run pytest
 uv run pyright
 ```
 
-78 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
+81 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
 Every function has type hints, and pyright must be clean.
 
 ## Project layout
