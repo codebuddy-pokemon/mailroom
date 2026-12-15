@@ -12,3 +12,9 @@ wheels/
 # macOS folder files
 .DS_Store
 .pytest_cache/
+
+# The send plan from `mailroom send --dry-run`
+outbox/
+
+# Secrets, like the Resend API key (Step 15 on). Never commit this.
+.env

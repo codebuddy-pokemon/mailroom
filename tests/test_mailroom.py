@@ -7,6 +7,7 @@ from mailroom.subscribers import read_subscribers, import_subscribers, import_wi
 from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
+from mailroom.plan import write_plan
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -287,3 +288,30 @@ def test_every_problem_has_its_row() -> None:
     for problem in rejected:
         rows = rows + [problem.row]
     assert rows == [3, 4, 5, 6, 7, 8]
+
+
+# Step 14: see the send before it happens (the guide's cases).
+# tmp_path is a fresh empty folder pytest gives each test, so tests never touch outbox/.
+import json
+from pathlib import Path
+
+
+def test_the_dry_run_plan_has_24_entries_and_starts_with_ayesha(tmp_path: Path) -> None:
+    subscribers, rejected = import_subscribers(PATH)
+    plan_path = str(tmp_path / "plan.json")
+    problems = write_plan(read_issue("issues/issue-01.md"), subscribers, date(2026, 12, 7), plan_path)
+    assert problems == []
+    with open(plan_path) as file:
+        plan = json.load(file)
+    assert len(plan["entries"]) == 24
+    assert plan["entries"][0]["to"] == "ayesha.khan@example.com"
+    assert "Hi Ayesha" in plan["entries"][0]["text"]
+
+
+def test_an_issue_that_fails_the_check_writes_no_plan(tmp_path: Path) -> None:
+    subscribers, rejected = import_subscribers(PATH)
+    plan_path = tmp_path / "plan.json"
+    bad_issue = Issue(ISSUE_01.replace(GREETING_01, "Hi there,"))
+    problems = write_plan(bad_issue, subscribers, date(2026, 12, 7), str(plan_path))
+    assert problems == ["greeting has no {{first_name}}"]
+    assert not plan_path.exists()
