@@ -29,6 +29,7 @@ practice mail server.
 - Every change goes on a branch and arrives as a pull request.
 - A pull request shows its evidence.
 - The checks must pass before a merge.
+- Reviewers read REVIEW.md.
 
 ## How I learn
 
