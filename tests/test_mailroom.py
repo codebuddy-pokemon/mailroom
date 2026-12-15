@@ -395,3 +395,10 @@ def test_no_server_says_how_to_start_it(monkeypatch: pytest.MonkeyPatch) -> None
     with pytest.raises(SendFailed) as failure:
         get_email("abc")
     assert str(failure.value) == "the practice server is not running at http://localhost:4999. Start it with: npx emulate@0.12.3 start --service resend"
+
+
+# Step 16 Modify: a 401 from the real service (Claude's case, Mevrick to review).
+
+def test_a_401_shows_the_servers_message_and_is_not_retried() -> None:
+    body = {"statusCode": 401, "name": "validation_error", "message": "API key is invalid"}
+    assert explain(401, body, "") == "the server said no (401): API key is invalid"

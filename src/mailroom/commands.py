@@ -10,7 +10,7 @@ from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text
-from mailroom.sending import SendRefused, send_email, get_email
+from mailroom.sending import SendRefused, SendFailed, send_email, get_email
 
 
 def main() -> None:
@@ -25,6 +25,9 @@ def main() -> None:
         sys.exit(2)
     except SendRefused as error:
         print("Stopped: " + str(error) + ". Nothing was sent.")
+        sys.exit(2)
+    except SendFailed as error:
+        print("Stopped: " + str(error) + ".")
         sys.exit(2)
 
 
@@ -125,6 +128,11 @@ def run(words: list[str]) -> None:
         email = get_email(email_id)
         print("Status:", email["status"])
         print("Created:", email["created_at"])
+    elif len(words) == 2 and words[0] == "email":
+        # Fetch one email back from the practice server by its id.
+        email = get_email(words[1])
+        print("Status:", email["status"])
+        print("Created:", email["created_at"])
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
@@ -132,3 +140,4 @@ def run(words: list[str]) -> None:
         print("       uv run mailroom send <issue file> --dry-run --run-date YYYY-MM-DD")
         print("       uv run mailroom send --from-plan outbox/plan.json")
         print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
+        print("       uv run mailroom email <id>")
