@@ -1,22 +1,47 @@
 # Subscribers and dates: reading the list, counting, and who is new.
+from dataclasses import dataclass
 from datetime import date
 
 
-def count_subscribers(path: str) -> int:
+@dataclass
+class Subscriber:
+    first_name: str
+    last_name: str
+    email: str
+    group: str
+    joined_on: date
+    consent: str
+
+
+def read_subscribers(path: str) -> list[Subscriber]:
+    # The only place that knows the order of the columns in the file:
+    # first_name,last_name,email,group,joined_on,consent
     with open(path) as file:
         lines = file.read().splitlines()
+    subscribers = []
     # The first line is the header, not a subscriber.
-    return len(lines) - 1
-
-
-def count_in_group(path: str, group: str) -> int:
-    with open(path) as file:
-        lines = file.read().splitlines()
-    count = 0
     for line in lines[1:]:
         parts = line.split(",")
-        # Column 3 (counting from 0) is the group.
-        if parts[3] == group:
+        subscriber = Subscriber(
+            first_name=parts[0],
+            last_name=parts[1],
+            email=parts[2],
+            group=parts[3],
+            joined_on=date.fromisoformat(parts[4]),
+            consent=parts[5],
+        )
+        subscribers = subscribers + [subscriber]
+    return subscribers
+
+
+def count_subscribers(subscribers: list[Subscriber]) -> int:
+    return len(subscribers)
+
+
+def count_in_group(subscribers: list[Subscriber], group: str) -> int:
+    count = 0
+    for subscriber in subscribers:
+        if subscriber.group == group:
             count = count + 1
     return count
 
@@ -27,14 +52,9 @@ def is_new(joined_on: date, run_date: date) -> bool:
     return 0 <= gap.days <= 30
 
 
-def count_new(path: str, run_date: date) -> int:
-    with open(path) as file:
-        lines = file.read().splitlines()
+def count_new(subscribers: list[Subscriber], run_date: date) -> int:
     count = 0
-    for line in lines[1:]:
-        parts = line.split(",")
-        # Column 4 (counting from 0) is joined_on, written like 2026-10-21.
-        joined_on = date.fromisoformat(parts[4])
-        if is_new(joined_on, run_date):
+    for subscriber in subscribers:
+        if is_new(subscriber.joined_on, run_date):
             count = count + 1
     return count

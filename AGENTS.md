@@ -15,6 +15,7 @@ practice mail server.
   skin tone counts as 2, even though a reader sees 1.
 - One module per job. Only the commands module prints.
 - Every function has type hints, and pyright must be clean (`uv run pyright`).
+- Pass Subscriber and Issue objects around, never raw rows or raw text.
 
 ## How I learn
 
