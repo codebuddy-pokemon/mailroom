@@ -26,6 +26,7 @@ practice mail server.
 - Retry only what can succeed later, and every send has an idempotency key.
 - Mailroom sends with httpx, not the resend SDK: with httpx I can see the status codes and
   errors myself and control the retries; the SDK hides that.
+- Every change goes on a branch and arrives as a pull request.
 
 ## How I learn
 

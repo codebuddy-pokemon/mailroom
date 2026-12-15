@@ -12,6 +12,7 @@ from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers
 from mailroom.issue import read_issue
 from mailroom.send_date import BadRunDate, read_run_date
 from mailroom.checks import check_issue_with_lines
+from mailroom.report import SentLog, write_sent, read_sent, group_counts, failures
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text, build_plan
 from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once, idempotency_key
 
@@ -132,13 +133,19 @@ def run(words: list[str]) -> None:
         latency = float(words[5])
         start = time.perf_counter()
         if len(words) == 8 and words[6] == "--at-once":
-            ids = asyncio.run(send_at_once(emails, latency, int(words[7]), Path(words[1]).stem))
+            results = asyncio.run(send_at_once(emails, latency, int(words[7]), Path(words[1]).stem))
             how = "at most " + words[7] + " at once"
         else:
-            ids = send_one_by_one(emails, latency, Path(words[1]).stem)
+            results = send_one_by_one(emails, latency, Path(words[1]).stem)
             how = "one by one"
         seconds = time.perf_counter() - start
-        print("Sent " + str(len(ids)) + " emails " + how + " in " + str(round(seconds, 1)) + " seconds.")
+        # Write what happened to every email, for `mailroom report`.
+        os.makedirs("outbox", exist_ok=True)
+        write_sent(SentLog(records=results), "outbox/sent.json")
+        print("Sent " + str(len(results) - len(failures(SentLog(records=results)))) + " of " + str(len(results)) + " emails " + how + " in " + str(round(seconds, 1)) + " seconds.")
+        print("What happened to each email is in outbox/sent.json. See it with: uv run mailroom report")
+        if failures(SentLog(records=results)) != []:
+            sys.exit(1)
     elif len(words) == 3 and words[0] == "send" and words[1] == "--from-plan":
         # Read the plan back through the model and check it again. Nothing is sent yet.
         try:
@@ -174,6 +181,20 @@ def run(words: list[str]) -> None:
         email = get_email(words[1])
         print("Status:", email["status"])
         print("Created:", email["created_at"])
+    elif words == ["report"]:
+        # How many each group got, and any failures, from the last send.
+        log = read_sent("outbox/sent.json")
+        subscribers, rejected = import_subscribers(path)
+        for group, count in group_counts(log, subscribers).items():
+            print(group + ":", count)
+        problems = failures(log)
+        if problems == []:
+            print("No failures.")
+        else:
+            print("Failures:")
+            for record in problems:
+                print("  " + record.to + " - " + record.status)
+            sys.exit(1)
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
@@ -183,3 +204,4 @@ def run(words: list[str]) -> None:
         print("       uv run mailroom send <issue file> --run-date YYYY-MM-DD --latency 0.3 [--at-once 5]")
         print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
         print("       uv run mailroom email <id>")
+        print("       uv run mailroom report")
