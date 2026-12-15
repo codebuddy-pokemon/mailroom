@@ -8,7 +8,7 @@ from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
-from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain, run_limited
+from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain, run_limited, is_worth_retrying, with_retry, idempotency_key
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -425,3 +425,59 @@ def test_at_once_keeps_the_order_and_never_runs_more_than_5() -> None:
     results = asyncio.run(run_limited(numbers, pretend_send, 5))
     assert results == numbers
     assert most[0] == 5
+
+
+# Step 18: our own retry, and an idempotency key on every send. No server needed:
+# a pretend attempt gives back the answers we choose, and a pretend sleep records the waits.
+import httpx
+
+
+def test_only_answers_that_can_succeed_later_are_worth_retrying() -> None:
+    assert is_worth_retrying(429) == True
+    assert is_worth_retrying(503) == True
+    assert is_worth_retrying(422) == False
+    assert is_worth_retrying(404) == False
+    assert is_worth_retrying(200) == False
+
+
+def test_503_503_200_succeeds_on_the_third_try_with_growing_waits() -> None:
+    answers = [503, 503, 200]
+    waits = []
+
+    def attempt() -> tuple[int, dict[str, object]]:
+        return answers.pop(0), {}
+
+    def pretend_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    status_code, answer = with_retry(attempt, pretend_sleep)
+    assert status_code == 200
+    assert waits == [0.5, 1.0]
+
+
+def test_a_422_is_tried_once() -> None:
+    tries = [0]
+
+    def attempt() -> tuple[int, dict[str, object]]:
+        tries[0] = tries[0] + 1
+        return 422, {"message": "Missing required field: subject"}
+
+    status_code, answer = with_retry(attempt, lambda seconds: None)
+    assert status_code == 422
+    assert tries[0] == 1
+
+
+def test_no_connection_every_time_gives_up_after_3_tries() -> None:
+    tries = [0]
+
+    def attempt() -> tuple[int, dict[str, object]]:
+        tries[0] = tries[0] + 1
+        raise httpx.ConnectError("Connection refused")
+
+    with pytest.raises(httpx.ConnectError):
+        with_retry(attempt, lambda seconds: None)
+    assert tries[0] == 3
+
+
+def test_the_idempotency_key_is_made_from_the_issue_and_the_recipient() -> None:
+    assert idempotency_key("issue-01", "ayesha.khan@example.com") == "issue-01/ayesha.khan@example.com"
