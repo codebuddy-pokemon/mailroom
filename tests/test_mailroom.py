@@ -13,82 +13,82 @@ RUN_DATE = date(2026, 11, 20)
 
 # Step 1: counting subscribers
 
-def test_there_are_24_subscribers_in_total():
+def test_there_are_24_subscribers_in_total() -> None:
     assert count_subscribers(PATH) == 24
 
 
-def test_there_are_8_tea_curious_subscribers():
+def test_there_are_8_tea_curious_subscribers() -> None:
     assert count_in_group(PATH, "tea-curious") == 8
 
 
-def test_there_are_8_gift_buyers():
+def test_there_are_8_gift_buyers() -> None:
     assert count_in_group(PATH, "gift-buyers") == 8
 
 
-def test_there_are_8_daily_drinkers():
+def test_there_are_8_daily_drinkers() -> None:
     assert count_in_group(PATH, "daily-drinkers") == 8
 
 
 # Step 2: who is new, and when do we send?
 
-def test_joining_exactly_30_days_ago_counts_as_new():
+def test_joining_exactly_30_days_ago_counts_as_new() -> None:
     assert is_new(date(2026, 10, 21), RUN_DATE) == True
 
 
-def test_7_subscribers_are_new_on_20_nov_2026():
+def test_7_subscribers_are_new_on_20_nov_2026() -> None:
     assert count_new(PATH, RUN_DATE) == 7
 
 
-def test_first_monday_of_december_2026_is_the_7th():
+def test_first_monday_of_december_2026_is_the_7th() -> None:
     assert first_monday(2026, 12) == date(2026, 12, 7)
 
 
-def test_first_monday_of_january_2027_is_the_4th():
+def test_first_monday_of_january_2027_is_the_4th() -> None:
     assert first_monday(2027, 1) == date(2027, 1, 4)
 
 
 # Step 5: is this subject line OK? (rule 1: 50 characters or fewer)
 # Mevrick's six cases. The expected answers never change.
 
-def test_an_empty_subject_is_one_problem():
+def test_an_empty_subject_is_one_problem() -> None:
     issue = "Subject: \nPreview: Hello\n"
     assert check_subject(issue) == ["subject is empty"]
 
 
-def test_a_subject_of_exactly_50_characters_is_ok():
+def test_a_subject_of_exactly_50_characters_is_ok() -> None:
     issue = "Subject: Steep Club: five autumn teas to try this November!\nPreview: Hello\n"
     assert check_subject(issue) == []
 
 
-def test_a_subject_of_51_characters_is_too_long():
+def test_a_subject_of_51_characters_is_too_long() -> None:
     issue = "Subject: Steep Club: five autumn teas to try this November!!\nPreview: Hello\n"
     assert check_subject(issue) == ["subject is longer than 50 characters"]
 
 
-def test_an_issue_with_no_subject_line_is_one_problem():
+def test_an_issue_with_no_subject_line_is_one_problem() -> None:
     issue = "Preview: Hello\n\nHi {{first_name}},\n"
     assert check_subject(issue) == ["subject line is missing"]
 
 
-def test_the_real_issue_01_subject_is_ok():
+def test_the_real_issue_01_subject_is_ok() -> None:
     with open("issues/issue-01.md") as file:
         issue = file.read()
     assert check_subject(issue) == []
 
 
-def test_a_subject_of_68_characters_is_too_long():
+def test_a_subject_of_68_characters_is_too_long() -> None:
     issue = "Subject: Founding members of The Steep Club get their very first tea box free\nPreview: Hello\n"
     assert check_subject(issue) == ["subject is longer than 50 characters"]
 
 
 # Step 5 Modify: Mevrick's two extra cases.
 
-def test_a_subject_that_is_not_the_first_line_is_one_problem():
+def test_a_subject_that_is_not_the_first_line_is_one_problem() -> None:
     issue = "Preview: Hello\nSubject: The Steep Club opens Monday\n"
     assert check_subject(issue) == ["subject is not the first line"]
 
 
-def test_a_lowercase_subject_line_counts_as_missing():
+def test_a_lowercase_subject_line_counts_as_missing() -> None:
     issue = "subject: The Steep Club opens Monday\nPreview: Hello\n"
     assert check_subject(issue) == ["subject line is missing"]
 
@@ -96,7 +96,7 @@ def test_a_lowercase_subject_line_counts_as_missing():
 # Step 7: how long is an emoji? Mevrick's decision: length is what len() counts.
 # The thumbs-up with a skin tone is 2 code points, so len() gives 51,
 # even though a reader sees 50.
-def test_an_emoji_with_a_skin_tone_counts_as_2_so_this_subject_is_too_long():
+def test_an_emoji_with_a_skin_tone_counts_as_2_so_this_subject_is_too_long() -> None:
     issue = "Subject: 👍🏽 Thanks for joining The Steep Club, box is on us!\nPreview: Hello\n"
     assert check_subject(issue) == ["subject is longer than 50 characters"]
 
@@ -115,57 +115,57 @@ FOOTER_01 = "You're getting this because you joined the Kettlebird Tea waitlist.
 UNSUBSCRIBE_01 = "Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}"
 
 
-def test_case_1_the_real_issue_01_has_no_problems():
+def test_case_1_the_real_issue_01_has_no_problems() -> None:
     assert check_issue(ISSUE_01) == []
 
 
-def test_case_2_a_preview_of_exactly_90_characters_is_ok():
+def test_case_2_a_preview_of_exactly_90_characters_is_ok() -> None:
     # The preview text after "Preview: " is 90 characters.
     preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!"
     issue = ISSUE_01.replace(PREVIEW_01, preview)
     assert check_issue(issue) == []
 
 
-def test_case_3_a_preview_of_91_characters_is_too_long():
+def test_case_3_a_preview_of_91_characters_is_too_long() -> None:
     preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!!"
     issue = ISSUE_01.replace(PREVIEW_01, preview)
     assert check_issue(issue) == ["preview is longer than 90 characters"]
 
 
-def test_case_4_no_preview_line_as_the_second_line_is_one_problem():
+def test_case_4_no_preview_line_as_the_second_line_is_one_problem() -> None:
     issue = ISSUE_01.replace(PREVIEW_01 + "\n", "")
     assert check_issue(issue) == ["preview line is missing"]
 
 
-def test_case_5_hi_there_with_no_first_name_is_one_problem():
+def test_case_5_hi_there_with_no_first_name_is_one_problem() -> None:
     issue = ISSUE_01.replace(GREETING_01, "Hi there,")
     assert check_issue(issue) == ["greeting has no {{first_name}}"]
 
 
-def test_case_6_two_links_is_one_problem_and_http_still_counts():
+def test_case_6_two_links_is_one_problem_and_http_still_counts() -> None:
     two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
     issue = ISSUE_01.replace(LINK_01, two_links)
     assert check_issue(issue) == ["there must be exactly one link"]
 
 
-def test_case_7_no_link_at_all_is_one_problem():
+def test_case_7_no_link_at_all_is_one_problem() -> None:
     issue = ISSUE_01.replace(LINK_01, "")
     assert check_issue(issue) == ["there must be exactly one link"]
 
 
-def test_case_8_no_footer_and_no_greeting_is_two_problems():
+def test_case_8_no_footer_and_no_greeting_is_two_problems() -> None:
     issue = ISSUE_01.replace(GREETING_01, "").replace(FOOTER_01, "")
     assert check_issue(issue) == ["greeting has no {{first_name}}", "footer is missing"]
 
 
-def test_case_9_footer_with_no_unsubscribe_line_is_one_problem():
+def test_case_9_footer_with_no_unsubscribe_line_is_one_problem() -> None:
     issue = ISSUE_01.replace(UNSUBSCRIBE_01, "")
     assert check_issue(issue) == ["footer is missing"]
 
 
 # Step 6: Mevrick's sign-off case (rule 5: a sign-off, then the footer).
 
-def test_case_10_no_steep_well_line_is_one_problem():
+def test_case_10_no_steep_well_line_is_one_problem() -> None:
     issue = ISSUE_01.replace("Steep well,\n", "")
     assert check_issue(issue) == ["sign-off is missing"]
 
@@ -173,27 +173,27 @@ def test_case_10_no_steep_well_line_is_one_problem():
 # Step 6 Modify: a line number beside each problem.
 # Mevrick's answers: a problem on a line shows "line N: ", a missing thing shows no number.
 
-def test_a_91_character_preview_points_at_line_2():
+def test_a_91_character_preview_points_at_line_2() -> None:
     preview = "Preview: Your monthly tea box, chosen by our blenders. Founding members get their first box free!!!!"
     issue = ISSUE_01.replace(PREVIEW_01, preview)
     assert check_issue_with_lines(issue) == ["line 2: preview is longer than 90 characters"]
 
 
-def test_two_links_point_at_the_second_link_line():
+def test_two_links_point_at_the_second_link_line() -> None:
     # The extra link lands on line 12, after the first link and a blank line.
     two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
     issue = ISSUE_01.replace(LINK_01, two_links)
     assert check_issue_with_lines(issue) == ["line 12: there must be exactly one link"]
 
 
-def test_a_missing_greeting_has_no_line_number():
+def test_a_missing_greeting_has_no_line_number() -> None:
     issue = ISSUE_01.replace(GREETING_01, "Hi there,")
     assert check_issue_with_lines(issue) == ["greeting has no {{first_name}}"]
 
 
 # Step 6 Check review: {{first_name}} must be on the greeting line, not anywhere.
 
-def test_case_11_first_name_only_at_the_end_is_one_problem():
+def test_case_11_first_name_only_at_the_end_is_one_problem() -> None:
     thanks = LINK_01 + "\n\nThanks, {{first_name}}!"
     issue = ISSUE_01.replace(GREETING_01, "Hi there,").replace(LINK_01, thanks)
     assert check_issue(issue) == ["greeting has no {{first_name}}"]
@@ -201,12 +201,12 @@ def test_case_11_first_name_only_at_the_end_is_one_problem():
 
 # Step 7 Modify: Mevrick decided an empty preview is a problem, like an empty subject.
 
-def test_case_13_an_empty_preview_is_one_problem():
+def test_case_13_an_empty_preview_is_one_problem() -> None:
     issue = ISSUE_01.replace(PREVIEW_01, "Preview:")
     assert check_issue(issue) == ["preview is empty"]
 
 
-# Step 9: a teammate passes the run date as text instead of a date (the guide's case).
+# Step 9: a teammate passed the run date as text. pyright caught it; we fixed the call, not the hint.
 
-def test_is_new_with_the_run_date_as_text():
-    assert is_new(date(2026, 10, 21), "2026-11-20") == True
+def test_is_new_after_fixing_the_text_run_date() -> None:
+    assert is_new(date(2026, 10, 21), date(2026, 11, 20)) == True

@@ -2,14 +2,14 @@
 from datetime import date
 
 
-def count_subscribers(path):
+def count_subscribers(path: str) -> int:
     with open(path) as file:
         lines = file.read().splitlines()
     # The first line is the header, not a subscriber.
     return len(lines) - 1
 
 
-def count_in_group(path, group):
+def count_in_group(path: str, group: str) -> int:
     with open(path) as file:
         lines = file.read().splitlines()
     count = 0
@@ -21,13 +21,13 @@ def count_in_group(path, group):
     return count
 
 
-def is_new(joined_on, run_date):
+def is_new(joined_on: date, run_date: date) -> bool:
     # New means joined 0 to 30 days before the run date. Day 30 is included.
     gap = run_date - joined_on
     return 0 <= gap.days <= 30
 
 
-def count_new(path, run_date):
+def count_new(path: str, run_date: date) -> int:
     with open(path) as file:
         lines = file.read().splitlines()
     count = 0

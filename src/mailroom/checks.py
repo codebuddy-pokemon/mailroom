@@ -1,7 +1,7 @@
 # The checks: each email rule, and all problems with their line numbers.
 
 
-def check_subject(issue_text):
+def check_subject(issue_text: str) -> list[str]:
     # Rule 1: the Subject line must be there, not empty, and 50 characters or fewer.
     lines = issue_text.splitlines()
     for line in lines:
@@ -20,7 +20,7 @@ def check_subject(issue_text):
     return ["subject line is missing"]
 
 
-def check_preview(issue_text):
+def check_preview(issue_text: str) -> list[str]:
     # Rule 2: the second line must be "Preview: ..." with 90 characters or fewer.
     lines = issue_text.splitlines()
     if len(lines) < 2 or not lines[1].startswith("Preview:"):
@@ -34,7 +34,7 @@ def check_preview(issue_text):
     return []
 
 
-def check_greeting(issue_text):
+def check_greeting(issue_text: str) -> list[str]:
     # Rule 3: greet the reader with {{first_name}}.
     # The greeting line is the first line that starts with "Hi".
     # The name must be on that line, not somewhere else in the issue.
@@ -47,7 +47,7 @@ def check_greeting(issue_text):
     return ["greeting has no {{first_name}}"]
 
 
-def check_link(issue_text):
+def check_link(issue_text: str) -> list[str]:
     # Rule 4: exactly one link written as [Button text](https://...).
     # "](http" matches both https:// and http:// links.
     # {{unsubscribe_url}} is not written this way, so it does not count.
@@ -56,7 +56,7 @@ def check_link(issue_text):
     return ["there must be exactly one link"]
 
 
-def check_sign_off(issue_text):
+def check_sign_off(issue_text: str) -> list[str]:
     # Rule 5: a sign-off before the footer, like "Steep well,".
     # A sign-off is a line that ends with a comma and does not start with "Hi",
     # so the greeting "Hi {{first_name}}," does not count.
@@ -66,7 +66,7 @@ def check_sign_off(issue_text):
     return ["sign-off is missing"]
 
 
-def check_footer(issue_text):
+def check_footer(issue_text: str) -> list[str]:
     # Rule 5: both footer lines must be there, anywhere in the issue.
     has_reason = False
     has_unsubscribe = False
@@ -80,7 +80,7 @@ def check_footer(issue_text):
     return ["footer is missing"]
 
 
-def check_issue(issue_text):
+def check_issue(issue_text: str) -> list[str]:
     # Run every rule, in order, and collect all the problems in one list.
     problems = []
     problems = problems + check_subject(issue_text)
@@ -92,7 +92,7 @@ def check_issue(issue_text):
     return problems
 
 
-def line_number_for(problem, issue_text):
+def line_number_for(problem: str, issue_text: str) -> int:
     # Find the line a problem points at. 0 means there is no line to point to,
     # because the thing is missing.
     subject_problems = ["subject is empty", "subject is longer than 50 characters", "subject is not the first line"]
@@ -112,7 +112,7 @@ def line_number_for(problem, issue_text):
     return 0
 
 
-def check_issue_with_lines(issue_text):
+def check_issue_with_lines(issue_text: str) -> list[str]:
     # The same problems as check_issue, with "line N: " in front when there is a line.
     result = []
     for problem in check_issue(issue_text):
