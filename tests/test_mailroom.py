@@ -8,7 +8,7 @@ from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
-from mailroom.sending import SendRefused, check_address, check_recipient, email_body, send_email
+from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -372,3 +372,26 @@ def test_sending_to_the_real_service_is_refused_before_any_request(monkeypatch: 
     monkeypatch.setenv("RESEND_API_URL", "https://api.resend.com")
     with pytest.raises(SendRefused):
         send_email("delivered@resend.dev", "Hi", "Hello")
+
+
+# Step 16: when the server says no, each failure gets its own plain message (Claude's cases).
+
+def test_a_422_shows_the_servers_message() -> None:
+    body = {"statusCode": 422, "name": "validation_error", "message": "Missing required field: subject"}
+    assert explain(422, body, "") == "the server said no (422): Missing required field: subject"
+
+
+def test_a_404_says_the_id_is_unknown() -> None:
+    body = {"statusCode": 404, "name": "not_found", "message": "Email not found"}
+    assert explain(404, body, "does-not-exist") == "unknown email id: does-not-exist"
+
+
+def test_a_200_is_not_a_failure() -> None:
+    assert explain(200, {"id": "abc"}, "") == ""
+
+
+def test_no_server_says_how_to_start_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RESEND_API_URL", "http://localhost:4999")
+    with pytest.raises(SendFailed) as failure:
+        get_email("abc")
+    assert str(failure.value) == "the practice server is not running at http://localhost:4999. Start it with: npx emulate@0.12.3 start --service resend"
