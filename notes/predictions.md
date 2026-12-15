@@ -96,3 +96,5 @@ actually happened and what surprised you.
 | 10 Investigate: what did @dataclass write that I cannot see? | | `__init__` (so `Subscriber(first_name=..., ...)` works), `__repr__` (the readable print), and `__eq__` (two subscribers with the same fields are ==) | |
 | 10 Investigate: why is `links` a property but `personalize` a method? | | `links` is a fact about the issue with nothing to ask, so you read it like a field: `issue.links`. `personalize` needs to be told a name, so it is called with one: `issue.personalize("Ayesha")` | |
 | 10: column positions outside the reading code? | | Only `read_subscribers` uses `parts[0]` to `parts[5]`. Everything else uses `subscriber.group`, `subscriber.joined_on` | |
+| 10 Modify: guide's case, full_name for Ayesha Khan | "Ayesha Khan" | | |
+| 10 Modify: run the full_name test before writing it | (Claude's answer, Mevrick to review) `1 failed, 35 passed`: AttributeError, Subscriber has no full_name | Exactly that: `1 failed, 35 passed`, `AttributeError: 'Subscriber' object has no attribute 'full_name'`. After adding the property: `36 passed`, pyright clean | |

@@ -12,6 +12,10 @@ class Subscriber:
     joined_on: date
     consent: str
 
+    @property
+    def full_name(self) -> str:
+        return self.first_name + " " + self.last_name
+
 
 def read_subscribers(path: str) -> list[Subscriber]:
     # The only place that knows the order of the columns in the file:

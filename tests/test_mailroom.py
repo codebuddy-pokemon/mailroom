@@ -225,3 +225,10 @@ def test_personalize_puts_ayesha_in_and_leaves_the_unsubscribe_url() -> None:
     assert "Hi Ayesha," in text
     assert "{{first_name}}" not in text
     assert "{{unsubscribe_url}}" in text
+
+
+# Step 10 Modify: full_name (the guide's case).
+
+def test_ayeshas_full_name_is_ayesha_khan() -> None:
+    ayesha = read_subscribers(PATH)[0]
+    assert ayesha.full_name == "Ayesha Khan"
