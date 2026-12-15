@@ -20,9 +20,19 @@ class Subscriber(BaseModel):
         return self.first_name + " " + self.last_name
 
 
+COLUMNS = "first_name,last_name,email,group,joined_on,consent"
+
+
+class WrongColumnsError(Exception):
+    # The file's first line is not our columns, so no row can be read right.
+    pass
+
+
 @dataclass
 class Rejected:
-    # A row the model turned away, and why.
+    # A row that was turned away, which row of the file it is, and why.
+    # row is the line number in the file; the header is line 1.
+    row: int
     first_name: str
     last_name: str
     reason: str
@@ -56,20 +66,37 @@ def read_subscribers(path: str) -> list[Subscriber]:
 
 def import_subscribers(path: str) -> tuple[list[Subscriber], list[Rejected]]:
     # Every row goes through the model. Good rows are accepted;
-    # bad rows are rejected with the model's reason, and the rest carry on.
+    # bad rows are rejected with their row and the model's reason, and the rest carry on.
+    accepted_with_rows, rejected = read_rows(path)
+    accepted = []
+    for row, subscriber in accepted_with_rows:
+        accepted = accepted + [subscriber]
+    return accepted, rejected
+
+
+def read_rows(path: str) -> tuple[list[tuple[int, Subscriber]], list[Rejected]]:
+    # Like import_subscribers, but each accepted subscriber keeps its row number.
+    # A missing file (FileNotFoundError) or wrong columns (WrongColumnsError) stop everything.
     with open(path) as file:
         lines = file.read().splitlines()
+    if lines == [] or lines[0] != COLUMNS:
+        raise WrongColumnsError(path)
     accepted = []
     rejected = []
+    row = 1
     for line in lines[1:]:
+        row = row + 1
+        parts = line.split(",")
+        if len(parts) != 6:
+            rejected = rejected + [Rejected(row, parts[0], "", "row has " + str(len(parts)) + " fields, not 6")]
+            continue
         try:
-            accepted = accepted + [subscriber_from_line(line)]
+            accepted = accepted + [(row, subscriber_from_line(line))]
         except ValidationError as error:
-            parts = line.split(",")
             reasons = []
             for problem in error.errors():
                 reasons = reasons + [str(problem["loc"][0]) + ": " + problem["msg"]]
-            rejected = rejected + [Rejected(parts[0], parts[1], "; ".join(reasons))]
+            rejected = rejected + [Rejected(row, parts[0], parts[1], "; ".join(reasons))]
     return accepted, rejected
 
 
@@ -85,14 +112,14 @@ def our_rules(subscriber: Subscriber, run_date: date) -> str:
 
 def import_with_our_rules(path: str, run_date: date) -> tuple[list[Subscriber], list[Rejected]]:
     # First the model, then our own rules on every row the model accepted.
-    accepted, rejected = import_subscribers(path)
+    accepted, rejected = read_rows(path)
     kept = []
-    for subscriber in accepted:
+    for row, subscriber in accepted:
         reason = our_rules(subscriber, run_date)
         if reason == "":
             kept = kept + [subscriber]
         else:
-            rejected = rejected + [Rejected(subscriber.first_name, subscriber.last_name, reason)]
+            rejected = rejected + [Rejected(row, subscriber.first_name, subscriber.last_name, reason)]
     return kept, rejected
 
 

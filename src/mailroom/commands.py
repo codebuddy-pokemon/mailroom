@@ -1,20 +1,40 @@
 # The commands: the only module that prints.
+# Exit codes: 0 all fine, 1 problems found (all printed), 2 stopped (no file, wrong columns).
 import sys
 from datetime import date
 
-from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group
+from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
 
 
 def main() -> None:
+    # A user's mistake gets one plain sentence and exit code 2, never a traceback.
+    try:
+        run(sys.argv[1:])
+    except FileNotFoundError as error:
+        print("Stopped: there is no file called " + str(error.filename) + ".")
+        sys.exit(2)
+    except WrongColumnsError as error:
+        print("Stopped: the first line of " + str(error) + " must be exactly: " + COLUMNS)
+        sys.exit(2)
+
+
+def print_problems(rejected: list[Rejected]) -> None:
+    for problem in rejected:
+        print("row " + str(problem.row) + ": " + problem.first_name + " " + problem.last_name + " - " + problem.reason)
+
+
+def run(words: list[str]) -> None:
     path = "data/subscribers.csv"
-    words = sys.argv[1:]
     if words == ["subscribers"]:
-        subscribers = read_subscribers(path)
+        subscribers, rejected = import_subscribers(path)
         print("Total:", count_subscribers(subscribers))
         for group in ["tea-curious", "gift-buyers", "daily-drinkers"]:
             print(group + ":", count_in_group(subscribers, group))
+        if rejected != []:
+            print_problems(rejected)
+            sys.exit(1)
     elif len(words) == 2 and words[0] == "check":
         issue = read_issue(words[1])
         problems = check_issue_with_lines(issue)
@@ -34,8 +54,9 @@ def main() -> None:
             accepted, rejected = import_subscribers(words[1])
         for subscriber in accepted:
             print("accepted:", subscriber.full_name)
-        for row in rejected:
-            print("rejected:", row.first_name, row.last_name, "-", row.reason)
+        if rejected != []:
+            print_problems(rejected)
+            sys.exit(1)
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
