@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from mailroom.subscribers import read_subscribers, count_subscribers, count_in_group, is_new, count_new
+from mailroom.subscribers import read_subscribers, import_subscribers, count_subscribers, count_in_group, is_new, count_new
 from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
@@ -232,3 +232,23 @@ def test_personalize_puts_ayesha_in_and_leaves_the_unsubscribe_url() -> None:
 def test_ayeshas_full_name_is_ayesha_khan() -> None:
     ayesha = read_subscribers(PATH)[0]
     assert ayesha.full_name == "Ayesha Khan"
+
+
+# Step 11: Marketing's new sign-ups go through the model (predictions in notes/predictions.md).
+SIGNUPS = "data/new-signups.csv"
+
+
+def test_the_model_accepts_maria_sara_tom_and_ines() -> None:
+    accepted, rejected = import_subscribers(SIGNUPS)
+    names = []
+    for subscriber in accepted:
+        names = names + [subscriber.first_name]
+    assert names == ["Maria", "Sara", "Tom", "Ines"]
+
+
+def test_the_model_rejects_omar_lena_kofi_and_hana() -> None:
+    accepted, rejected = import_subscribers(SIGNUPS)
+    names = []
+    for row in rejected:
+        names = names + [row.first_name]
+    assert names == ["Omar", "Lena", "Kofi", "Hana"]

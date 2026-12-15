@@ -7,7 +7,9 @@ authors = [
     { name = "codebuddy-pokemon" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic[email]>=2.14.4",
+]
 
 [project.scripts]
 mailroom = "mailroom.commands:main"
