@@ -8,6 +8,7 @@ from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
+from mailroom.sending import SendRefused, check_address, check_recipient, email_body, send_email
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -327,3 +328,47 @@ def test_a_60_character_subject_edited_into_the_plan_is_caught(tmp_path: Path) -
     with open(plan_path, "w") as file:
         json.dump(plan, file)
     assert check_plan(read_plan(plan_path)) == ["entry 1: subject is longer than 50 characters"]
+
+
+# Step 15: send one email, to the practice server only (the guide's cases).
+# None of these tests need the server: the guards refuse before any request.
+import pytest
+
+
+def test_the_practice_server_on_localhost_is_allowed() -> None:
+    assert check_address("http://localhost:4000") == ""
+
+
+def test_the_real_email_service_is_refused() -> None:
+    assert check_address("https://api.resend.com") == "refusing to send: https://api.resend.com is not localhost"
+
+
+def test_resend_dev_and_example_com_recipients_are_allowed() -> None:
+    assert check_recipient("delivered@resend.dev") == ""
+    assert check_recipient("ayesha.khan@example.com") == ""
+
+
+def test_a_gmail_recipient_is_refused() -> None:
+    assert check_recipient("sara.ali@gmail.com") == "refusing to send: sara.ali@gmail.com is not at @example.com or @resend.dev"
+
+
+def test_the_request_body_has_from_to_subject_and_text() -> None:
+    assert email_body("delivered@resend.dev", "Hi", "Hello") == {
+        "from": "onboarding@resend.dev",
+        "to": "delivered@resend.dev",
+        "subject": "Hi",
+        "text": "Hello",
+    }
+
+
+def test_sending_to_gmail_is_refused_before_any_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Point at an address where nothing listens: if a request were made, it would fail differently.
+    monkeypatch.setenv("RESEND_API_URL", "http://localhost:1")
+    with pytest.raises(SendRefused):
+        send_email("sara.ali@gmail.com", "Hi", "Hello")
+
+
+def test_sending_to_the_real_service_is_refused_before_any_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RESEND_API_URL", "https://api.resend.com")
+    with pytest.raises(SendRefused):
+        send_email("delivered@resend.dev", "Hi", "Hello")
