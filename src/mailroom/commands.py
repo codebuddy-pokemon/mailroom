@@ -1,11 +1,13 @@
 # The commands: the only module that prints.
 # Exit codes: 0 all fine, 1 problems found (all printed), 2 stopped (no file, wrong columns).
+import os
 import sys
 from datetime import date
 
 from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
+from mailroom.plan import write_plan
 
 
 def main() -> None:
@@ -73,7 +75,23 @@ def run(words: list[str]) -> None:
         if rejected != []:
             print_problems(rejected)
             sys.exit(1)
+    elif len(words) == 5 and words[0] == "send" and words[2] == "--dry-run" and words[3] == "--run-date":
+        # A dry run: check the issue, then write what would go out. Nothing is sent.
+        issue = read_issue(words[1])
+        subscribers, rejected = import_subscribers(path)
+        if rejected != []:
+            print_problems(rejected)
+            sys.exit(1)
+        os.makedirs("outbox", exist_ok=True)
+        problems = write_plan(issue, subscribers, date.fromisoformat(words[4]), "outbox/plan.json")
+        if problems != []:
+            for problem in problems:
+                print(problem)
+            print("No plan written.")
+            sys.exit(1)
+        print("Plan written to outbox/plan.json: " + str(len(subscribers)) + " emails. Nothing was sent.")
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
         print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD] [--strict]")
+        print("       uv run mailroom send <issue file> --dry-run --run-date YYYY-MM-DD")
