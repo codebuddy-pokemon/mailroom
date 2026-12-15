@@ -204,3 +204,9 @@ def test_case_11_first_name_only_at_the_end_is_one_problem():
 def test_case_13_an_empty_preview_is_one_problem():
     issue = ISSUE_01.replace(PREVIEW_01, "Preview:")
     assert check_issue(issue) == ["preview is empty"]
+
+
+# Step 9: a teammate passes the run date as text instead of a date (the guide's case).
+
+def test_is_new_with_the_run_date_as_text():
+    assert is_new(date(2026, 10, 21), "2026-11-20") == True
