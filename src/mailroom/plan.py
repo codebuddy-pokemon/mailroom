@@ -3,7 +3,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from mailroom.checks import check_issue
+from mailroom.checks import check_issue, check_subject
 from mailroom.issue import Issue
 from mailroom.subscribers import Subscriber
 
@@ -49,3 +49,23 @@ def write_plan(issue: Issue, subscribers: list[Subscriber], run_date: date, path
     with open(path, "w") as file:
         file.write(plan.model_dump_json(indent=2))
     return []
+
+
+def read_plan(path: str) -> Plan:
+    # JSON read from a file is outside data, so it goes through the model again.
+    with open(path) as file:
+        return Plan.model_validate_json(file.read())
+
+
+def check_plan(plan: Plan) -> list[str]:
+    # The model checked the shape. Check every entry against our rules again,
+    # because someone may have edited the file by hand.
+    problems = []
+    number = 0
+    for entry in plan.entries:
+        number = number + 1
+        for problem in check_subject(Issue("Subject: " + entry.subject)):
+            problems = problems + ["entry " + str(number) + ": " + problem]
+        if "{{" in entry.text:
+            problems = problems + ["entry " + str(number) + ": a placeholder is not filled"]
+    return problems

@@ -4,10 +4,12 @@ import os
 import sys
 from datetime import date
 
+from pydantic import ValidationError
+
 from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
-from mailroom.plan import write_plan
+from mailroom.plan import write_plan, read_plan, check_plan
 
 
 def main() -> None:
@@ -90,8 +92,22 @@ def run(words: list[str]) -> None:
             print("No plan written.")
             sys.exit(1)
         print("Plan written to outbox/plan.json: " + str(len(subscribers)) + " emails. Nothing was sent.")
+    elif len(words) == 3 and words[0] == "send" and words[1] == "--from-plan":
+        # Read the plan back through the model and check it again. Nothing is sent yet.
+        try:
+            plan = read_plan(words[2])
+        except ValidationError as error:
+            print("Stopped: " + words[2] + " is not a valid plan (" + str(error.error_count()) + " problems).")
+            sys.exit(2)
+        problems = check_plan(plan)
+        if problems != []:
+            for problem in problems:
+                print(problem)
+            sys.exit(1)
+        print("Plan OK: " + words[2])
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
         print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD] [--strict]")
         print("       uv run mailroom send <issue file> --dry-run --run-date YYYY-MM-DD")
+        print("       uv run mailroom send --from-plan outbox/plan.json")
