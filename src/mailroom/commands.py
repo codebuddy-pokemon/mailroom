@@ -1,7 +1,8 @@
 # The commands: the only module that prints.
 import sys
+from datetime import date
 
-from mailroom.subscribers import read_subscribers, import_subscribers, count_subscribers, count_in_group
+from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
 
@@ -24,8 +25,13 @@ def main() -> None:
                 print(problem)
             # Exit code 1 tells the shell the check failed.
             sys.exit(1)
-    elif len(words) == 2 and words[0] == "import":
-        accepted, rejected = import_subscribers(words[1])
+    elif words[:1] == ["import"] and len(words) in [2, 4]:
+        if len(words) == 4 and words[2] == "--run-date":
+            # With a run date: the model, then our own rules.
+            accepted, rejected = import_with_our_rules(words[1], date.fromisoformat(words[3]))
+        else:
+            # Without a run date: the model only.
+            accepted, rejected = import_subscribers(words[1])
         for subscriber in accepted:
             print("accepted:", subscriber.full_name)
         for row in rejected:
@@ -33,4 +39,4 @@ def main() -> None:
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
-        print("       uv run mailroom import <csv file>")
+        print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD]")

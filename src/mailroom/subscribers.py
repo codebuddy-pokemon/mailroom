@@ -73,6 +73,29 @@ def import_subscribers(path: str) -> tuple[list[Subscriber], list[Rejected]]:
     return accepted, rejected
 
 
+def our_rules(subscriber: Subscriber, run_date: date) -> str:
+    # Our own rules check the meaning. The model already checked the shape.
+    # Gives back the reason a row is wrong for us, or "" if it is fine.
+    if not subscriber.email.endswith("@example.com"):
+        return "email: not an @example.com address"
+    if subscriber.joined_on > run_date:
+        return "joined_on: after the run date"
+    return ""
+
+
+def import_with_our_rules(path: str, run_date: date) -> tuple[list[Subscriber], list[Rejected]]:
+    # First the model, then our own rules on every row the model accepted.
+    accepted, rejected = import_subscribers(path)
+    kept = []
+    for subscriber in accepted:
+        reason = our_rules(subscriber, run_date)
+        if reason == "":
+            kept = kept + [subscriber]
+        else:
+            rejected = rejected + [Rejected(subscriber.first_name, subscriber.last_name, reason)]
+    return kept, rejected
+
+
 def count_subscribers(subscribers: list[Subscriber]) -> int:
     return len(subscribers)
 
