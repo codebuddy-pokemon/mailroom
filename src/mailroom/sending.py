@@ -1,5 +1,8 @@
 # Sending: talk to the mail server's REST API. Practice server only.
+import asyncio
 import os
+import time
+from collections.abc import Awaitable, Callable
 from urllib.parse import urlparse
 
 import httpx
@@ -91,3 +94,57 @@ def get_email(email_id: str) -> dict[str, str]:
         raise SendRefused(problem)
     status_code, email = request("GET", "/emails/" + email_id, None, email_id)
     return {"status": str(email.get("status", "")), "created_at": str(email.get("created_at", ""))}
+
+
+def send_one_by_one(emails: list[tuple[str, str, str]], latency: float) -> list[str]:
+    # Send each (to, subject, text) in turn. Wait `latency` seconds before each request,
+    # to stand in for the internet. Gives back the ids, in order.
+    ids = []
+    for to, subject, text in emails:
+        time.sleep(latency)
+        status_code, email_id = send_email(to, subject, text)
+        ids = ids + [email_id]
+    return ids
+
+
+async def run_limited[T, R](items: list[T], worker: Callable[[T], Awaitable[R]], limit: int) -> list[R]:
+    # Run worker on every item at the same time, but never more than `limit` at once.
+    # gather gives the results back in the items' order, whatever order they finish in.
+    gate = asyncio.Semaphore(limit)
+
+    async def one(item: T) -> R:
+        async with gate:
+            return await worker(item)
+
+    return await asyncio.gather(*[one(item) for item in items])
+
+
+async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit: int) -> list[str]:
+    # The same send as send_one_by_one, at most `limit` at a time. Gives back the ids, in order.
+    url = api_url()
+    for to, subject, text in emails:
+        for problem in [check_address(url), check_recipient(to)]:
+            if problem != "":
+                raise SendRefused(problem)
+
+    async with httpx.AsyncClient() as client:
+
+        async def send(email: tuple[str, str, str]) -> str:
+            to, subject, text = email
+            # While this waits, the program starts or finishes the other sends.
+            await asyncio.sleep(latency)
+            try:
+                response = await client.post(
+                    url + "/emails",
+                    headers={"Authorization": "Bearer " + api_key()},
+                    json=email_body(to, subject, text),
+                )
+            except httpx.ConnectError:
+                raise SendFailed("the practice server is not running at " + url + ". Start it with: " + START_SERVER)
+            answer = response.json()
+            problem = explain(response.status_code, answer, "")
+            if problem != "":
+                raise SendFailed(problem)
+            return str(answer.get("id", ""))
+
+        return await run_limited(emails, send, limit)

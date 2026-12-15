@@ -1,7 +1,9 @@
 # The commands: the only module that prints.
 # Exit codes: 0 all fine, 1 problems found (all printed), 2 stopped (no file, wrong columns).
+import asyncio
 import os
 import sys
+import time
 from datetime import date
 
 from pydantic import ValidationError
@@ -9,8 +11,8 @@ from pydantic import ValidationError
 from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
-from mailroom.plan import write_plan, read_plan, check_plan, fill_text
-from mailroom.sending import SendRefused, SendFailed, send_email, get_email
+from mailroom.plan import write_plan, read_plan, check_plan, fill_text, build_plan
+from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once
 
 
 def main() -> None:
@@ -99,6 +101,33 @@ def run(words: list[str]) -> None:
             print("No plan written.")
             sys.exit(1)
         print("Plan written to outbox/plan.json: " + str(len(subscribers)) + " emails. Nothing was sent.")
+    elif len(words) in [6, 8] and words[0] == "send" and words[2] == "--run-date" and words[4] == "--latency":
+        # Send the whole plan to the practice server, one by one or --at-once N, and time it.
+        issue = read_issue(words[1])
+        problems = check_issue_with_lines(issue)
+        if problems != []:
+            for problem in problems:
+                print(problem)
+            print("Nothing was sent.")
+            sys.exit(1)
+        subscribers, rejected = import_subscribers(path)
+        if rejected != []:
+            print_problems(rejected)
+            sys.exit(1)
+        plan = build_plan(issue, subscribers, date.fromisoformat(words[3]))
+        emails = []
+        for entry in plan.entries:
+            emails = emails + [(entry.to, entry.subject, entry.text)]
+        latency = float(words[5])
+        start = time.perf_counter()
+        if len(words) == 8 and words[6] == "--at-once":
+            ids = asyncio.run(send_at_once(emails, latency, int(words[7])))
+            how = "at most " + words[7] + " at once"
+        else:
+            ids = send_one_by_one(emails, latency)
+            how = "one by one"
+        seconds = time.perf_counter() - start
+        print("Sent " + str(len(ids)) + " emails " + how + " in " + str(round(seconds, 1)) + " seconds.")
     elif len(words) == 3 and words[0] == "send" and words[1] == "--from-plan":
         # Read the plan back through the model and check it again. Nothing is sent yet.
         try:
@@ -139,5 +168,6 @@ def run(words: list[str]) -> None:
         print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD] [--strict]")
         print("       uv run mailroom send <issue file> --dry-run --run-date YYYY-MM-DD")
         print("       uv run mailroom send --from-plan outbox/plan.json")
+        print("       uv run mailroom send <issue file> --run-date YYYY-MM-DD --latency 0.3 [--at-once 5]")
         print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
         print("       uv run mailroom email <id>")
