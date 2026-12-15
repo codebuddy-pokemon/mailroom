@@ -32,6 +32,7 @@ the tests, pyright and `mailroom check`, so a reviewer starts with what no check
 15. **The pull request shows its evidence**: the real output of pytest, pyright and `mailroom check`,
     and what could go wrong (Risk).
 16. **Subject and preview length count what Python's `len()` counts.**
+17. **Every command is listed** in the usage text that `uv run mailroom` prints, and in the README.
 
 ## How to comment
 
