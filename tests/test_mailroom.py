@@ -589,9 +589,9 @@ def test_the_guard_allows_another_tool() -> None:
 
 
 def test_the_guard_checks_cc_bcc_and_every_email_in_a_batch() -> None:
-    batch = '{"tool_name": "mcp__resend__send-batch-emails", "tool_input": {"emails": [' \
-        '{"to": ["delivered@resend.dev"], "subject": "Hi", "text": "Hello"},' \
-        '{"to": "maria@example.com", "bcc": "Sara <sara.ali@gmail.com>", "subject": "Hi", "text": "Hello"}]}}'
+    first = '{"to": ["delivered@resend.dev"], "subject": "Hi", "text": "Hello"}'
+    second = '{"to": "maria@example.com", "bcc": "Sara <sara.ali@gmail.com>", "subject": "Hi", "text": "Hello"}'
+    batch = '{"tool_name": "mcp__resend__send-batch-emails", "tool_input": {"emails": [' + first + ", " + second + "]}}"
     assert guard(batch) == "refusing to send: sara.ali@gmail.com is not at @example.com or @resend.dev"
 
 

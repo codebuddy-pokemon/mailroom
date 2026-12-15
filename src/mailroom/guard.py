@@ -45,7 +45,8 @@ def guard(text: str) -> str:
     except ValidationError:
         return "could not read the tool call, so it was blocked to be safe"
     # "mcp__resend__send-email" becomes "send-email".
-    name = call.tool_name.split("__")[-1]
+    parts = call.tool_name.split("__")
+    name = parts[len(parts) - 1]
     if name not in CHECKED_TOOLS:
         return ""
     try:
