@@ -8,7 +8,7 @@ from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
-from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain
+from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain, run_limited
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -402,3 +402,26 @@ def test_no_server_says_how_to_start_it(monkeypatch: pytest.MonkeyPatch) -> None
 def test_a_401_shows_the_servers_message_and_is_not_retried() -> None:
     body = {"statusCode": 401, "name": "validation_error", "message": "API key is invalid"}
     assert explain(401, body, "") == "the server said no (401): API key is invalid"
+
+
+# Step 17: many at once, with a limit (the guide's cases). No server needed:
+# a pretend send waits a little and records how many are running at the same time.
+import asyncio
+
+
+def test_at_once_keeps_the_order_and_never_runs_more_than_5() -> None:
+    running = [0]
+    most = [0]
+
+    async def pretend_send(number: int) -> int:
+        running[0] = running[0] + 1
+        most[0] = max(most[0], running[0])
+        # Later numbers finish sooner, so the order would break if it were not kept.
+        await asyncio.sleep(0.01 * (24 - number))
+        running[0] = running[0] - 1
+        return number
+
+    numbers = list(range(24))
+    results = asyncio.run(run_limited(numbers, pretend_send, 5))
+    assert results == numbers
+    assert most[0] == 5
