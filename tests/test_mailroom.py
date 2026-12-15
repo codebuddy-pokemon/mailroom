@@ -195,3 +195,10 @@ def test_case_11_first_name_only_at_the_end_is_one_problem():
     thanks = LINK_01 + "\n\nThanks, {{first_name}}!"
     issue = ISSUE_01.replace(GREETING_01, "Hi there,").replace(LINK_01, thanks)
     assert check_issue(issue) == ["greeting has no {{first_name}}"]
+
+
+# Step 7 Modify: Mevrick decided an empty preview is a problem, like an empty subject.
+
+def test_case_13_an_empty_preview_is_one_problem():
+    issue = ISSUE_01.replace(PREVIEW_01, "Preview:")
+    assert check_issue(issue) == ["preview is empty"]
