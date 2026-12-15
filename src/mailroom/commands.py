@@ -45,6 +45,22 @@ def run(words: list[str]) -> None:
                 print(problem)
             # Exit code 1 tells the shell the check failed.
             sys.exit(1)
+    elif words[:1] == ["import"] and "--strict" in words:
+        # --strict: stop at the first problem, by row.
+        words.remove("--strict")
+        if len(words) == 4 and words[2] == "--run-date":
+            accepted, rejected = import_with_our_rules(words[1], date.fromisoformat(words[3]))
+        else:
+            accepted, rejected = import_subscribers(words[1])
+        if rejected != []:
+            first = rejected[0]
+            for problem in rejected:
+                if problem.row < first.row:
+                    first = problem
+            print_problems([first])
+            sys.exit(1)
+        for subscriber in accepted:
+            print("accepted:", subscriber.full_name)
     elif words[:1] == ["import"] and len(words) in [2, 4]:
         if len(words) == 4 and words[2] == "--run-date":
             # With a run date: the model, then our own rules.
@@ -60,4 +76,4 @@ def run(words: list[str]) -> None:
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
-        print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD]")
+        print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD] [--strict]")
