@@ -14,8 +14,8 @@ def main() -> None:
         for group in ["tea-curious", "gift-buyers", "daily-drinkers"]:
             print(group + ":", count_in_group(path, group))
     elif len(words) == 2 and words[0] == "check":
-        issue_text = read_issue(words[1])
-        problems = check_issue_with_lines(issue_text)
+        issue = read_issue(words[1])
+        problems = check_issue_with_lines(issue)
         if problems == []:
             print("OK")
         else:
