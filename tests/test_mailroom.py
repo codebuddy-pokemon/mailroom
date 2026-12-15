@@ -4,7 +4,7 @@
 from datetime import date
 
 from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, is_new, count_new
-from mailroom.send_date import first_monday
+from mailroom.send_date import first_monday, read_run_date, BadRunDate
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
@@ -440,7 +440,7 @@ def test_only_answers_that_can_succeed_later_are_worth_retrying() -> None:
     assert is_worth_retrying(200) == False
 
 
-def test_503_503_200_succeeds_on_the_third_try_with_growing_waits() -> None:
+def test_503_503_200_succeeds_on_the_third_try_waiting_1_then_2_seconds() -> None:
     answers = [503, 503, 200]
     waits = []
 
@@ -452,7 +452,7 @@ def test_503_503_200_succeeds_on_the_third_try_with_growing_waits() -> None:
 
     status_code, answer = with_retry(attempt, pretend_sleep)
     assert status_code == 200
-    assert waits == [0.5, 1.0]
+    assert waits == [1.0, 2.0]
 
 
 def test_a_422_is_tried_once() -> None:
@@ -481,3 +481,34 @@ def test_no_connection_every_time_gives_up_after_3_tries() -> None:
 
 def test_the_idempotency_key_is_made_from_the_issue_and_the_recipient() -> None:
     assert idempotency_key("issue-01", "ayesha.khan@example.com") == "issue-01/ayesha.khan@example.com"
+
+
+# Mevrick's choices after Step 18.
+
+def test_a_timeout_is_not_retried() -> None:
+    # Mevrick: only retry when there is no connection, or a 429 or 5xx.
+    tries = [0]
+
+    def attempt() -> tuple[int, dict[str, object]]:
+        tries[0] = tries[0] + 1
+        raise httpx.ReadTimeout("too slow")
+
+    with pytest.raises(httpx.ReadTimeout):
+        with_retry(attempt, lambda seconds: None)
+    assert tries[0] == 1
+
+
+def test_without_a_run_date_import_still_checks_example_com() -> None:
+    # Mevrick: always check @example.com, so Sara's gmail can never slip in.
+    # With no run date there is no date rule, so Tom stays.
+    accepted, rejected = import_with_our_rules(SIGNUPS, None)
+    names = []
+    for subscriber in accepted:
+        names = names + [subscriber.first_name]
+    assert names == ["Maria", "Tom", "Ines"]
+
+
+def test_a_run_date_that_is_not_real_is_one_sentence() -> None:
+    with pytest.raises(BadRunDate) as failure:
+        read_run_date("2026-13-40")
+    assert str(failure.value) == "run date 2026-13-40 is not a real date"
