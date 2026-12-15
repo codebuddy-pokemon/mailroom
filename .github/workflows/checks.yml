@@ -1,0 +1,27 @@
+# Runs on every pull request, and on main after a merge.
+# A pull request can only be merged when this passes.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install
+        run: uv sync
+      - name: Tests
+        run: uv run pytest
+      - name: Types
+        run: uv run pyright
+      - name: Check every issue
+        run: |
+          for issue in issues/*.md; do
+            echo "== $issue"
+            uv run mailroom check "$issue"
+          done
