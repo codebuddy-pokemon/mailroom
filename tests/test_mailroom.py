@@ -7,7 +7,7 @@ from mailroom.subscribers import read_subscribers, import_subscribers, import_wi
 from mailroom.send_date import first_monday, read_run_date, BadRunDate
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines, check_link
 from mailroom.guard import guard
-from mailroom.commands import take_subscribers_option
+from mailroom.commands import take_subscribers_option, MissingSubscribersFile
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
 from mailroom.report import Sent, SentLog, group_counts, failures
@@ -598,3 +598,21 @@ def test_the_guard_checks_cc_bcc_and_every_email_in_a_batch() -> None:
 def test_subscribers_option_gives_the_file_and_the_other_words() -> None:
     assert take_subscribers_option(["subscribers", "--subscribers", "leads/list.csv"]) == ("leads/list.csv", ["subscribers"])
     assert take_subscribers_option(["subscribers"]) == ("data/subscribers.csv", ["subscribers"])
+
+
+# Step 25: Mevrick's answers after the review.
+
+def test_the_guard_blocks_text_that_is_not_a_tool_call() -> None:
+    # Mevrick: "block anything it cant read, better safe".
+    assert guard("not json") == "could not read the tool call, so it was blocked to be safe"
+
+
+def test_the_guard_blocks_a_batch_it_cannot_read() -> None:
+    batch = '{"tool_name": "mcp__resend__send-batch-emails", "tool_input": {"emails": "sara.ali@gmail.com"}}'
+    assert guard(batch) == "could not read the addresses in send-batch-emails, so it was blocked to be safe"
+
+
+def test_subscribers_option_with_no_file_stops_with_one_sentence() -> None:
+    with pytest.raises(MissingSubscribersFile) as error:
+        take_subscribers_option(["subscribers", "--subscribers"])
+    assert str(error.value) == "--subscribers needs a csv file after it"
