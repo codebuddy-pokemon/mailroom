@@ -32,6 +32,7 @@
 | ✉️ | **Sends** to the practice server, one by one or several at once, with retries and idempotency keys | `mailroom send`, `send-one` |
 | 🔎 | **Looks up** a sent email's status | `mailroom email` |
 | 📊 | **Reports** how many each group got after a send, and any failures | `mailroom report` |
+| 🛡️ | **Guards** a Claude Code hook: refuses any send to an address outside the practice domains | `mailroom guard` |
 
 ### The email rules
 
@@ -143,6 +144,16 @@ No failures.
 ```
 Every send writes `outbox/sent.json` with each email's id, recipient and status. `report` reads it back and exits with 1 if any email failed.
 
+```bash
+echo '{"tool_name": "mcp__resend__send-email", "tool_input": {"to": "sara.ali@gmail.com"}}' | uv run mailroom guard
+```
+```text
+Mailroom guard: refusing to send: sara.ali@gmail.com is not at @example.com or @resend.dev.
+```
+`guard` is for a Claude Code `PreToolUse` hook. It reads the tool call as JSON on standard input, checks every `to`, `cc` and `bcc` address of `send-email` and `send-batch-emails` with the same recipient rule `send` uses, and exits with 2 to block the call. Any other tool gets 0.
+
+Add `--subscribers <csv file>` to `subscribers`, `send` or `report` to use another subscriber list.
+
 ### Exit codes
 
 | Code | Meaning |
@@ -158,7 +169,7 @@ uv run pytest
 uv run pyright
 ```
 
-73 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
+78 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
 Every function has type hints, and pyright must be clean.
 
 ## Project layout
@@ -172,6 +183,7 @@ mailroom/
 │   ├── checks.py        the email rules, and each problem's line number
 │   ├── plan.py          the send plan written to and read from JSON
 │   ├── report.py        what was sent (outbox/sent.json), counted per group
+│   ├── guard.py         the hook guard: reads a tool call, checks every recipient
 │   ├── sending.py       talking to the mail server: guards, retry, idempotency, async
 │   ├── sending_sdk.py   the same send with the vendor's SDK, kept to compare
 │   └── send_date.py     the send date and the run date
