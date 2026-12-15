@@ -189,7 +189,11 @@ def test_two_links_point_at_the_second_link_line() -> None:
     # The extra link lands on line 12, after the first link and a blank line.
     two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
     issue = ISSUE_01.replace(LINK_01, two_links)
-    assert check_issue_with_lines(Issue(issue)) == ["line 12: there must be exactly one link"]
+    # Step 24: Mevrick chose "same as case 6, if the link is http it should say so".
+    assert check_issue_with_lines(Issue(issue)) == [
+        "line 12: there must be exactly one link",
+        "line 12: the link must start with https://",
+    ]
 
 
 def test_a_missing_greeting_has_no_line_number() -> None:
