@@ -271,3 +271,19 @@ def test_with_our_rules_sara_and_tom_are_rejected_for_our_reasons() -> None:
         if row.first_name in ["Sara", "Tom"]:
             reasons = reasons + [row.first_name + " - " + row.reason]
     assert reasons == ["Sara - email: not an @example.com address", "Tom - joined_on: after the run date"]
+
+
+# Step 13: bad data is a report, not a crash (the guide's case).
+
+def test_new_signups_give_2_good_subscribers_and_6_problems() -> None:
+    accepted, rejected = import_with_our_rules(SIGNUPS, RUN_DATE)
+    assert len(accepted) == 2
+    assert len(rejected) == 6
+
+
+def test_every_problem_has_its_row() -> None:
+    accepted, rejected = import_with_our_rules(SIGNUPS, RUN_DATE)
+    rows = []
+    for problem in rejected:
+        rows = rows + [problem.row]
+    assert rows == [3, 4, 5, 6, 7, 8]
