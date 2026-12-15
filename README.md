@@ -38,7 +38,7 @@
 Every issue must follow [docs/email-rules.md](docs/email-rules.md):
 
 1. A `Subject:` line first, 50 characters or fewer (counted the way Python's `len()` counts, so 👍🏽 is 2)
-2. A `Preview:` line second, not empty, 90 characters or fewer
+2. A `Preview:` line second, not empty, 90 characters or fewer, and not a repeat of the subject
 3. A greeting line with `{{first_name}}`
 4. Exactly one link, written as `[Button text](https://...)`
 5. A sign-off, then the two-line footer with `Unsubscribe: {{unsubscribe_url}}`
@@ -158,7 +158,7 @@ uv run pytest
 uv run pyright
 ```
 
-67 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
+70 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
 Every function has type hints, and pyright must be clean.
 
 ## Project layout

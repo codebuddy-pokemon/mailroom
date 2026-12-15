@@ -528,3 +528,19 @@ def test_after_a_send_to_all_24_the_report_says_8_per_group_and_no_failures() ->
     log = SentLog(records=records)
     assert group_counts(log, subscribers) == {"tea-curious": 8, "gift-buyers": 8, "daily-drinkers": 8}
     assert failures(log) == []
+
+
+# Step 20: the preview must not repeat the subject (Mevrick's cases).
+
+def test_a_preview_exactly_the_same_as_the_subject_is_one_problem() -> None:
+    issue = ISSUE_01.replace(PREVIEW_01, "Preview: The Steep Club opens Monday")
+    assert check_issue(Issue(issue)) == ["preview repeats the subject"]
+
+
+def test_a_preview_with_only_different_capitals_also_repeats_the_subject() -> None:
+    issue = ISSUE_01.replace(PREVIEW_01, "Preview: the steep club opens monday")
+    assert check_issue(Issue(issue)) == ["preview repeats the subject"]
+
+
+def test_the_real_issue_01_preview_does_not_repeat_its_subject() -> None:
+    assert check_issue(Issue(ISSUE_01)) == []
