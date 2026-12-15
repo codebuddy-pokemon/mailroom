@@ -7,7 +7,7 @@ from mailroom.subscribers import read_subscribers, import_subscribers, import_wi
 from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
-from mailroom.plan import write_plan
+from mailroom.plan import write_plan, read_plan, check_plan
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -315,3 +315,15 @@ def test_an_issue_that_fails_the_check_writes_no_plan(tmp_path: Path) -> None:
     problems = write_plan(bad_issue, subscribers, date(2026, 12, 7), str(plan_path))
     assert problems == ["greeting has no {{first_name}}"]
     assert not plan_path.exists()
+
+
+def test_a_60_character_subject_edited_into_the_plan_is_caught(tmp_path: Path) -> None:
+    subscribers, rejected = import_subscribers(PATH)
+    plan_path = str(tmp_path / "plan.json")
+    write_plan(read_issue("issues/issue-01.md"), subscribers, date(2026, 12, 7), plan_path)
+    with open(plan_path) as file:
+        plan = json.load(file)
+    plan["entries"][0]["subject"] = "The Steep Club opens Monday, and your first box is on us!!!!"
+    with open(plan_path, "w") as file:
+        json.dump(plan, file)
+    assert check_plan(read_plan(plan_path)) == ["entry 1: subject is longer than 50 characters"]
