@@ -32,6 +32,10 @@ def check_preview(issue: Issue) -> list[str]:
         return ["preview is empty"]
     if len(preview) > 90:
         return ["preview is longer than 90 characters"]
+    # The preview must say something new, not repeat the subject.
+    # Only an exact repeat (capitals ignored) can be caught here; a reworded one needs a person.
+    if preview.lower() == issue.subject.lower():
+        return ["preview repeats the subject"]
     return []
 
 

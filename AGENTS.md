@@ -27,6 +27,7 @@ practice mail server.
 - Mailroom sends with httpx, not the resend SDK: with httpx I can see the status codes and
   errors myself and control the retries; the SDK hides that.
 - Every change goes on a branch and arrives as a pull request.
+- A pull request shows its evidence.
 
 ## How I learn
 
