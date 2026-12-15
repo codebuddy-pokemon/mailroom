@@ -27,7 +27,11 @@ class Plan(BaseModel):
 
 def fill(issue: Issue, subscriber: Subscriber) -> str:
     # The issue body for one reader, with every placeholder filled.
-    text = issue.body.replace("{{first_name}}", subscriber.first_name)
+    return fill_text(issue, subscriber.first_name)
+
+
+def fill_text(issue: Issue, first_name: str) -> str:
+    text = issue.body.replace("{{first_name}}", first_name)
     text = text.replace("{{company_address}}", COMPANY_ADDRESS)
     text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
     return text

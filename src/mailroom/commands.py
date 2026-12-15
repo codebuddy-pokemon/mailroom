@@ -9,7 +9,8 @@ from pydantic import ValidationError
 from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, COLUMNS
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
-from mailroom.plan import write_plan, read_plan, check_plan
+from mailroom.plan import write_plan, read_plan, check_plan, fill_text
+from mailroom.sending import SendRefused, send_email, email_status
 
 
 def main() -> None:
@@ -21,6 +22,9 @@ def main() -> None:
         sys.exit(2)
     except WrongColumnsError as error:
         print("Stopped: the first line of " + str(error) + " must be exactly: " + COLUMNS)
+        sys.exit(2)
+    except SendRefused as error:
+        print("Stopped: " + str(error) + ". Nothing was sent.")
         sys.exit(2)
 
 
@@ -105,9 +109,24 @@ def run(words: list[str]) -> None:
                 print(problem)
             sys.exit(1)
         print("Plan OK: " + words[2])
+    elif len(words) == 4 and words[0] == "send-one" and words[2] == "--to":
+        # Send one email to the practice server. The check runs first.
+        issue = read_issue(words[1])
+        problems = check_issue_with_lines(issue)
+        if problems != []:
+            for problem in problems:
+                print(problem)
+            print("Nothing was sent.")
+            sys.exit(1)
+        # One practice email has no subscriber behind it, so the greeting says "Hi there,".
+        status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"))
+        print("Status code:", status_code)
+        print("Id:", email_id)
+        print("Status:", email_status(email_id))
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")
         print("       uv run mailroom import <csv file> [--run-date YYYY-MM-DD] [--strict]")
         print("       uv run mailroom send <issue file> --dry-run --run-date YYYY-MM-DD")
         print("       uv run mailroom send --from-plan outbox/plan.json")
+        print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
