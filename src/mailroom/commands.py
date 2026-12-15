@@ -10,7 +10,7 @@ from mailroom.subscribers import Rejected, WrongColumnsError, import_subscribers
 from mailroom.issue import read_issue
 from mailroom.checks import check_issue_with_lines
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text
-from mailroom.sending import SendRefused, send_email, email_status
+from mailroom.sending import SendRefused, send_email, get_email
 
 
 def main() -> None:
@@ -122,7 +122,9 @@ def run(words: list[str]) -> None:
         status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"))
         print("Status code:", status_code)
         print("Id:", email_id)
-        print("Status:", email_status(email_id))
+        email = get_email(email_id)
+        print("Status:", email["status"])
+        print("Created:", email["created_at"])
     else:
         print("Usage: uv run mailroom subscribers")
         print("       uv run mailroom check <issue file>")

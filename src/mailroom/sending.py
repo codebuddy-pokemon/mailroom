@@ -55,11 +55,12 @@ def send_email(to: str, subject: str, text: str) -> tuple[int, str]:
     return response.status_code, response.json().get("id", "")
 
 
-def email_status(email_id: str) -> str:
-    # GET the email back from the server and give back its status, like "delivered".
+def get_email(email_id: str) -> dict[str, str]:
+    # GET the email back from the server: its status (like "delivered") and when it was created.
     url = api_url()
     problem = check_address(url)
     if problem != "":
         raise SendRefused(problem)
     response = httpx.get(url + "/emails/" + email_id, headers={"Authorization": "Bearer " + api_key()})
-    return response.json().get("status", "")
+    email = response.json()
+    return {"status": str(email.get("status", "")), "created_at": str(email.get("created_at", ""))}
