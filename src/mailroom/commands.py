@@ -30,7 +30,10 @@ def main() -> None:
         print("Stopped: " + str(error) + ". Nothing was sent.")
         sys.exit(2)
     except SendFailed as error:
-        print("Stopped: " + str(error) + ".")
+        message = str(error)
+        if not message.endswith("?"):
+            message = message + "."
+        print("Stopped: " + message)
         sys.exit(2)
 
 

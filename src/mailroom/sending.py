@@ -20,16 +20,18 @@ class SendFailed(Exception):
     pass
 
 
-START_SERVER = "npx emulate@0.12.3 start --service resend"
-
-
 def explain(status_code: int, body: dict[str, object], email_id: str) -> str:
     # Turn a failed answer into one plain message, or "" if it worked.
     # Handle each status on purpose. A 4xx is our mistake, so it is never retried.
     if status_code < 400:
         return ""
+    message = str(body.get("message", ""))
     if status_code == 404:
-        return "unknown email id: " + email_id
+        return "that email was not found on the server"
+    if status_code == 401:
+        return "your api key is wrong, check .env"
+    if status_code == 422 and "subject" in message:
+        return "the email has no subject, fix the issue file"
     return "the server said no (" + str(status_code) + "): " + str(body.get("message", ""))
 
 
@@ -93,7 +95,7 @@ def request(
     try:
         status_code, answer = with_retry(attempt, time.sleep, on_retry)
     except httpx.ConnectError:
-        raise SendFailed("the practice server is not running at " + url + ". Start it with: " + START_SERVER)
+        raise SendFailed("cant reach the mail server, is it running?")
     except httpx.TimeoutException:
         raise SendFailed("the server at " + url + " did not answer in time")
     problem = explain(status_code, answer, email_id)
@@ -201,7 +203,7 @@ async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit
                     json=email_body(to, subject, text),
                 )
             except httpx.ConnectError:
-                raise SendFailed("the practice server is not running at " + url + ". Start it with: " + START_SERVER)
+                raise SendFailed("cant reach the mail server, is it running?")
             answer = response.json()
             problem = explain(response.status_code, answer, "")
             if problem != "":
