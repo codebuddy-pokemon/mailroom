@@ -11,6 +11,8 @@ practice mail server.
 - Never use a real email address. Use `@example.com` addresses in data and tests,
   and `@resend.dev` addresses for practice sends.
 - Commit and push after every step.
+- Subject and preview length count what Python's `len()` counts. An emoji with a
+  skin tone counts as 2, even though a reader sees 1.
 
 ## How I learn
 
