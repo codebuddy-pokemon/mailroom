@@ -6,6 +6,7 @@ from datetime import date
 from mailroom.subscribers import count_subscribers, count_in_group, is_new, count_new
 from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
+from mailroom.issue import Issue, read_issue
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)
@@ -210,3 +211,17 @@ def test_case_13_an_empty_preview_is_one_problem() -> None:
 
 def test_is_new_after_fixing_the_text_run_date() -> None:
     assert is_new(date(2026, 10, 21), date(2026, 11, 20)) == True
+
+
+# Step 10: a Subscriber and an Issue are things (the guide's cases).
+
+def test_issue_01_has_one_link_to_the_steep_club() -> None:
+    issue = read_issue("issues/issue-01.md")
+    assert issue.links == ["https://kettlebird.example/steep-club"]
+
+
+def test_personalize_puts_ayesha_in_and_leaves_the_unsubscribe_url() -> None:
+    text = read_issue("issues/issue-01.md").personalize("Ayesha")
+    assert "Hi Ayesha," in text
+    assert "{{first_name}}" not in text
+    assert "{{unsubscribe_url}}" in text
