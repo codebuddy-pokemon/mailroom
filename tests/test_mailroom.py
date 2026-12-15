@@ -3,7 +3,7 @@
 
 from datetime import date
 
-from mailroom.subscribers import read_subscribers, import_subscribers, count_subscribers, count_in_group, is_new, count_new
+from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, is_new, count_new
 from mailroom.send_date import first_monday
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
@@ -252,3 +252,22 @@ def test_the_model_rejects_omar_lena_kofi_and_hana() -> None:
     for row in rejected:
         names = names + [row.first_name]
     assert names == ["Omar", "Lena", "Kofi", "Hana"]
+
+
+# Step 12: our own rules check the meaning, after the model checks the shape (the guide's case).
+
+def test_with_our_rules_only_maria_and_ines_are_accepted() -> None:
+    accepted, rejected = import_with_our_rules(SIGNUPS, RUN_DATE)
+    names = []
+    for subscriber in accepted:
+        names = names + [subscriber.first_name]
+    assert names == ["Maria", "Ines"]
+
+
+def test_with_our_rules_sara_and_tom_are_rejected_for_our_reasons() -> None:
+    accepted, rejected = import_with_our_rules(SIGNUPS, RUN_DATE)
+    reasons = []
+    for row in rejected:
+        if row.first_name in ["Sara", "Tom"]:
+            reasons = reasons + [row.first_name + " - " + row.reason]
+    assert reasons == ["Sara - email: not an @example.com address", "Tom - joined_on: after the run date"]
