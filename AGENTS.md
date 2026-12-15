@@ -24,8 +24,8 @@ practice mail server.
 - Handle each status on purpose. Never retry a 4xx.
 - Send with a limit on how many at once.
 - Retry only what can succeed later, and every send has an idempotency key.
-- Mailroom sends with httpx, not the resend SDK: our version has the guards, the retry and
-  the keys, and the SDK defaults to the real service. (Claude's choice, Mevrick to review.)
+- Mailroom sends with httpx, not the resend SDK: with httpx I can see the status codes and
+  errors myself and control the retries; the SDK hides that.
 
 ## How I learn
 
