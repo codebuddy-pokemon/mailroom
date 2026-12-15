@@ -5,7 +5,7 @@ from datetime import date
 
 from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, is_new, count_new
 from mailroom.send_date import first_monday, read_run_date, BadRunDate
-from mailroom.checks import check_subject, check_issue, check_issue_with_lines
+from mailroom.checks import check_subject, check_issue, check_issue_with_lines, check_link
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
 from mailroom.report import Sent, SentLog, group_counts, failures
@@ -146,10 +146,12 @@ def test_case_5_hi_there_with_no_first_name_is_one_problem() -> None:
     assert check_issue(Issue(issue)) == ["greeting has no {{first_name}}"]
 
 
-def test_case_6_two_links_is_one_problem_and_http_still_counts() -> None:
+def test_case_6_two_links_one_of_them_http_is_two_problems() -> None:
+    # Step 24: Mevrick changed this answer from 1 problem to 2, because an http:// link
+    # is now a problem of its own.
     two_links = LINK_01 + "\n\n[Read our blog](http://kettlebird.example/blog)"
     issue = ISSUE_01.replace(LINK_01, two_links)
-    assert check_issue(Issue(issue)) == ["there must be exactly one link"]
+    assert check_issue(Issue(issue)) == ["there must be exactly one link", "the link must start with https://"]
 
 
 def test_case_7_no_link_at_all_is_one_problem() -> None:
@@ -544,3 +546,19 @@ def test_a_preview_with_only_different_capitals_also_repeats_the_subject() -> No
 
 def test_the_real_issue_01_preview_does_not_repeat_its_subject() -> None:
     assert check_issue(Issue(ISSUE_01)) == []
+
+
+# Step 24: the link must be https:// (Mevrick's cases).
+
+def test_an_issue_with_one_http_link_has_one_problem() -> None:
+    issue = ISSUE_01.replace("](https://", "](http://")
+    assert check_issue(Issue(issue)) == ["the link must start with https://"]
+
+
+def test_the_http_problem_points_at_the_link_line() -> None:
+    issue = ISSUE_01.replace("](https://", "](http://")
+    assert check_issue_with_lines(Issue(issue)) == ["line 10: the link must start with https://"]
+
+
+def test_the_real_issue_01_link_is_https() -> None:
+    assert check_link(Issue(ISSUE_01)) == []
