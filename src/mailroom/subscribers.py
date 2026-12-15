@@ -1,5 +1,5 @@
 # Subscribers and dates: reading the list, counting, and who is new.
-from datetime import date, timedelta
+from datetime import date
 
 
 def count_subscribers(path):
@@ -38,11 +38,3 @@ def count_new(path, run_date):
         if is_new(joined_on, run_date):
             count = count + 1
     return count
-
-
-def first_monday(year, month):
-    # Start on the 1st and step forward one day until we reach a Monday (0).
-    day = date(year, month, 1)
-    while day.weekday() != 0:
-        day = day + timedelta(days=1)
-    return day
