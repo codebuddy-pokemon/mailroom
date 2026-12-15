@@ -174,3 +174,5 @@ actually happened and what surprised you.
 | 24 Break it: issue-02, a copy of issue-01 with an http:// link (PR 12) | | `mailroom check issues/issue-02.md` printed `OK`, every check passed, and the Claude review found no rule broken. Merged, then undone by the revert PR 13 (`git revert -m 1 4c53122`), merged too. v1.0 was released before it | |
 | 24: my cases for the https rule | an issue with one http:// link has one problem. case 6: yes, change it to 2 problems. the real issue-01 has no problems | | |
 | 24: an old test (two links point at line 12) disagrees with the https rule | same as case 6, if the link is http it should say so | Before the code: `3 failed, 70 passed`. After: `72 passed`, then `test_two_links_point_at_the_second_link_line` disagreed; with Mevrick's answer `73 passed`, pyright clean. issue-02 now gets `line 10: the link must start with https://`, exit 1 | |
+| 25: a hook sends a tool call as JSON. What must the guard read from it? | | | |
+| 25: the guide's cases for mailroom guard | sara.ali@gmail.com exits 2 with a reason, delivered@resend.dev exits 0, and another tool exits 0 | | |

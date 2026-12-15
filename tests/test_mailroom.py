@@ -6,6 +6,8 @@ from datetime import date
 from mailroom.subscribers import read_subscribers, import_subscribers, import_with_our_rules, count_subscribers, count_in_group, is_new, count_new
 from mailroom.send_date import first_monday, read_run_date, BadRunDate
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines, check_link
+from mailroom.guard import guard
+from mailroom.commands import take_subscribers_option
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
 from mailroom.report import Sent, SentLog, group_counts, failures
@@ -566,3 +568,33 @@ def test_the_http_problem_points_at_the_link_line() -> None:
 
 def test_the_real_issue_01_link_is_https() -> None:
     assert check_link(Issue(ISSUE_01)) == []
+
+
+# Step 25: mailroom guard (the guide's cases). A Claude Code hook sends the tool call as JSON.
+
+def hook_json(tool_name: str, to: str) -> str:
+    return '{"tool_name": "' + tool_name + '", "tool_input": {"to": "' + to + '", "subject": "Hi", "text": "Hello"}}'
+
+
+def test_the_guard_refuses_gmail_with_a_reason() -> None:
+    assert guard(hook_json("mcp__resend__send-email", "sara.ali@gmail.com")) == "refusing to send: sara.ali@gmail.com is not at @example.com or @resend.dev"
+
+
+def test_the_guard_allows_a_practice_address() -> None:
+    assert guard(hook_json("mcp__resend__send-email", "delivered@resend.dev")) == ""
+
+
+def test_the_guard_allows_another_tool() -> None:
+    assert guard(hook_json("mcp__resend__list-emails", "sara.ali@gmail.com")) == ""
+
+
+def test_the_guard_checks_cc_bcc_and_every_email_in_a_batch() -> None:
+    batch = '{"tool_name": "mcp__resend__send-batch-emails", "tool_input": {"emails": [' \
+        '{"to": ["delivered@resend.dev"], "subject": "Hi", "text": "Hello"},' \
+        '{"to": "maria@example.com", "bcc": "Sara <sara.ali@gmail.com>", "subject": "Hi", "text": "Hello"}]}}'
+    assert guard(batch) == "refusing to send: sara.ali@gmail.com is not at @example.com or @resend.dev"
+
+
+def test_subscribers_option_gives_the_file_and_the_other_words() -> None:
+    assert take_subscribers_option(["subscribers", "--subscribers", "leads/list.csv"]) == ("leads/list.csv", ["subscribers"])
+    assert take_subscribers_option(["subscribers"]) == ("data/subscribers.csv", ["subscribers"])
