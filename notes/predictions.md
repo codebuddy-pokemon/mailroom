@@ -67,3 +67,5 @@ actually happened and what surprised you.
 | 7: what does Python's `len()` give back for it? | 21, because the thumbs-up with a skin tone is 2 code points stuck together | Exactly that: `21`. The emoji is U+1F44D (thumbs up) then U+1F3FD (skin tone). As UTF-8 bytes it is 27 | A reader and Python can count the same text differently |
 | 7: my decision | Count length as what `len()` counts: simple, it is what the code does now, and a little strict is safe | | |
 | 7: case 12, subject "👍🏽 Thanks for joining The Steep Club, box is on us!" (len() 51, a reader sees 50) | One problem: subject is longer than 50 characters | | |
+| 7: run tests with the emoji test, no code change | It passes, because the code already uses len() and gets 51, over 50. "31 passed" | Exactly that: `31 passed in 0.02s` | The code already matched my decision; the test now proves it |
+| 7 Investigate: would the emoji test pass if check_subject always gave back []? | No, it would fail: my test expects the 51-character subject to be rejected, and [] does not match | (answered by reasoning) | A test that expects a problem catches a check that does nothing |
