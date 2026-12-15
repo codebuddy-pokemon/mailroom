@@ -35,6 +35,7 @@ def check_preview(issue: Issue) -> list[str]:
     # The preview must say something new, not repeat the subject.
     # Only an exact repeat (capitals ignored) can be caught here; a reworded one needs a person.
     if preview.lower() == issue.subject.lower():
+        print("found a repeated preview")
         return ["preview repeats the subject"]
     return []
 
