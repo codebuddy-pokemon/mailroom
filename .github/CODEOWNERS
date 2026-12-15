@@ -1,0 +1,13 @@
+# Who must approve changes to the risky files.
+# The sending code and the subscriber list can email the wrong people if they are wrong.
+# An issue's wording (issues/) is low risk and needs no owner.
+#
+# Owner for now: the repository owner. When a classmate joins as a collaborator,
+# put their username here, and turn on "Require review from Code Owners" for main.
+
+/src/mailroom/sending.py      @codebuddy-pokemon
+/src/mailroom/sending_sdk.py  @codebuddy-pokemon
+/src/mailroom/plan.py         @codebuddy-pokemon
+/src/mailroom/subscribers.py  @codebuddy-pokemon
+/data/                        @codebuddy-pokemon
+/.github/                     @codebuddy-pokemon
