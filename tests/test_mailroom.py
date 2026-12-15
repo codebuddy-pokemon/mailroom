@@ -374,34 +374,34 @@ def test_sending_to_the_real_service_is_refused_before_any_request(monkeypatch: 
         send_email("delivered@resend.dev", "Hi", "Hello")
 
 
-# Step 16: when the server says no, each failure gets its own plain message (Claude's cases).
+# Step 16: when the server says no, each failure gets its own plain message (Mevrick's answers).
 
-def test_a_422_shows_the_servers_message() -> None:
+def test_no_subject_says_fix_the_issue_file() -> None:
     body = {"statusCode": 422, "name": "validation_error", "message": "Missing required field: subject"}
-    assert explain(422, body, "") == "the server said no (422): Missing required field: subject"
+    assert explain(422, body, "") == "the email has no subject, fix the issue file"
 
 
-def test_a_404_says_the_id_is_unknown() -> None:
+def test_a_404_says_the_email_was_not_found() -> None:
     body = {"statusCode": 404, "name": "not_found", "message": "Email not found"}
-    assert explain(404, body, "does-not-exist") == "unknown email id: does-not-exist"
+    assert explain(404, body, "does-not-exist") == "that email was not found on the server"
 
 
 def test_a_200_is_not_a_failure() -> None:
     assert explain(200, {"id": "abc"}, "") == ""
 
 
-def test_no_server_says_how_to_start_it(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_server_asks_if_it_is_running(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RESEND_API_URL", "http://localhost:4999")
     with pytest.raises(SendFailed) as failure:
         get_email("abc")
-    assert str(failure.value) == "the practice server is not running at http://localhost:4999. Start it with: npx emulate@0.12.3 start --service resend"
+    assert str(failure.value) == "cant reach the mail server, is it running?"
 
 
-# Step 16 Modify: a 401 from the real service (Claude's case, Mevrick to review).
+# Step 16 Modify: a 401 from the real service (Mevrick's answer).
 
-def test_a_401_shows_the_servers_message_and_is_not_retried() -> None:
+def test_a_401_says_the_api_key_is_wrong() -> None:
     body = {"statusCode": 401, "name": "validation_error", "message": "API key is invalid"}
-    assert explain(401, body, "") == "the server said no (401): API key is invalid"
+    assert explain(401, body, "") == "your api key is wrong, check .env"
 
 
 # Step 17: many at once, with a limit (the guide's cases). No server needed:
