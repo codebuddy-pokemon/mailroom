@@ -56,9 +56,15 @@ def check_link(issue: Issue) -> list[str]:
     # Rule 4: exactly one link written as [Button text](https://...).
     # "](http" matches both https:// and http:// links.
     # {{unsubscribe_url}} is not written this way, so it does not count.
-    if len(issue.links) == 1:
-        return []
-    return ["there must be exactly one link"]
+    problems = []
+    if len(issue.links) != 1:
+        problems = problems + ["there must be exactly one link"]
+    # Step 24: every link must be https://. An http:// link is a problem of its own.
+    for line in issue.lines:
+        if "](http://" in line:
+            problems = problems + ["the link must start with https://"]
+            break
+    return problems
 
 
 def check_sign_off(issue: Issue) -> list[str]:
@@ -108,6 +114,8 @@ def line_number_for(problem: str, issue: Issue) -> int:
         if problem in subject_problems and line.startswith("Subject:"):
             return number
         if problem == "preview is longer than 90 characters" and number == 2:
+            return number
+        if problem == "the link must start with https://" and "](http://" in line:
             return number
         if problem == "there must be exactly one link":
             links_seen = links_seen + line.count("](http")
