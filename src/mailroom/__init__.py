@@ -74,6 +74,8 @@ def check_preview(issue_text):
         return ["preview line is missing"]
     # Skip the 8 characters of "Preview:", then trim spaces from both ends.
     preview = lines[1][8:].strip()
+    if preview == "":
+        return ["preview is empty"]
     if len(preview) > 90:
         return ["preview is longer than 90 characters"]
     return []

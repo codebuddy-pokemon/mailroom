@@ -71,3 +71,4 @@ actually happened and what surprised you.
 | 7 Investigate: would the emoji test pass if check_subject always gave back []? | No, it would fail: my test expects the 51-character subject to be rejected, and [] does not match | (answered by reasoning) | A test that expects a problem catches a check that does nothing |
 | 7 Modify: case 13, issue-01 with `Preview:` and nothing after it | One problem: preview is empty | | |
 | 7 Modify: run tests before the fix | The new test fails because the code doesn't check for an empty preview yet. "1 failed, 31 passed" | Exactly that: `1 failed, 31 passed`, `assert [] == ['preview is empty']` | |
+| 7 Modify: run tests after the empty-preview fix | (not filled in yet: Mevrick was away) | `32 passed in 0.02s`. No expected answer changed. issue-01 still prints `OK` | |
