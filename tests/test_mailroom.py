@@ -8,6 +8,7 @@ from mailroom.send_date import first_monday, read_run_date, BadRunDate
 from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import write_plan, read_plan, check_plan
+from mailroom.report import Sent, SentLog, group_counts, failures
 from mailroom.sending import SendRefused, SendFailed, check_address, check_recipient, email_body, send_email, get_email, explain, run_limited, is_worth_retrying, with_retry, idempotency_key
 
 PATH = "data/subscribers.csv"
@@ -512,3 +513,18 @@ def test_a_run_date_that_is_not_real_is_one_sentence() -> None:
     with pytest.raises(BadRunDate) as failure:
         read_run_date("2026-13-40")
     assert str(failure.value) == "run date 2026-13-40 is not a real date"
+
+
+# Step 19: the report after a send (the guide's case). No server needed:
+# the log is the one a send to all 24 subscribers writes when every email goes out.
+
+def test_after_a_send_to_all_24_the_report_says_8_per_group_and_no_failures() -> None:
+    subscribers, rejected = import_subscribers(PATH)
+    records = []
+    number = 0
+    for subscriber in subscribers:
+        number = number + 1
+        records = records + [Sent(to=subscriber.email, id="id-" + str(number), status="sent")]
+    log = SentLog(records=records)
+    assert group_counts(log, subscribers) == {"tea-curious": 8, "gift-buyers": 8, "daily-drinkers": 8}
+    assert failures(log) == []

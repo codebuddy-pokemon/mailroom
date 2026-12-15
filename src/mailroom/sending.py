@@ -7,6 +7,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from mailroom.report import Sent
+
 FROM = "onboarding@resend.dev"
 
 
@@ -159,15 +161,19 @@ def get_email(email_id: str) -> dict[str, str]:
     return {"status": str(email.get("status", "")), "created_at": str(email.get("created_at", ""))}
 
 
-def send_one_by_one(emails: list[tuple[str, str, str]], latency: float, issue_name: str) -> list[str]:
+def send_one_by_one(emails: list[tuple[str, str, str]], latency: float, issue_name: str) -> list[Sent]:
     # Send each (to, subject, text) in turn. Wait `latency` seconds before each request,
-    # to stand in for the internet. Gives back the ids, in order.
-    ids = []
+    # to stand in for the internet. Gives back what happened to each email, in order.
+    # One failed email is recorded and the rest carry on.
+    results = []
     for to, subject, text in emails:
         time.sleep(latency)
-        status_code, email_id = send_email(to, subject, text, idempotency_key(issue_name, to))
-        ids = ids + [email_id]
-    return ids
+        try:
+            status_code, email_id = send_email(to, subject, text, idempotency_key(issue_name, to))
+            results = results + [Sent(to=to, id=email_id, status="sent")]
+        except SendFailed as error:
+            results = results + [Sent(to=to, id="", status=str(error))]
+    return results
 
 
 async def run_limited[T, R](items: list[T], worker: Callable[[T], Awaitable[R]], limit: int) -> list[R]:
@@ -182,8 +188,9 @@ async def run_limited[T, R](items: list[T], worker: Callable[[T], Awaitable[R]],
     return await asyncio.gather(*[one(item) for item in items])
 
 
-async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit: int, issue_name: str) -> list[str]:
-    # The same send as send_one_by_one, at most `limit` at a time. Gives back the ids, in order.
+async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit: int, issue_name: str) -> list[Sent]:
+    # The same send as send_one_by_one, at most `limit` at a time. Gives back what happened
+    # to each email, in order. One failed email is recorded and the rest carry on.
     url = api_url()
     for to, subject, text in emails:
         for problem in [check_address(url), check_recipient(to)]:
@@ -192,7 +199,7 @@ async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit
 
     async with httpx.AsyncClient() as client:
 
-        async def send(email: tuple[str, str, str]) -> str:
+        async def send(email: tuple[str, str, str]) -> Sent:
             to, subject, text = email
             # While this waits, the program starts or finishes the other sends.
             await asyncio.sleep(latency)
@@ -203,11 +210,11 @@ async def send_at_once(emails: list[tuple[str, str, str]], latency: float, limit
                     json=email_body(to, subject, text),
                 )
             except httpx.ConnectError:
-                raise SendFailed("cant reach the mail server, is it running?")
+                return Sent(to=to, id="", status="cant reach the mail server, is it running?")
             answer = response.json()
             problem = explain(response.status_code, answer, "")
             if problem != "":
-                raise SendFailed(problem)
-            return str(answer.get("id", ""))
+                return Sent(to=to, id="", status=problem)
+            return Sent(to=to, id=str(answer.get("id", "")), status="sent")
 
         return await run_limited(emails, send, limit)

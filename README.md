@@ -31,6 +31,7 @@
 | 👀 | **Dry run**: writes the whole send as `outbox/plan.json` before anything goes out | `mailroom send --dry-run` |
 | ✉️ | **Sends** to the practice server, one by one or several at once, with retries and idempotency keys | `mailroom send`, `send-one` |
 | 🔎 | **Looks up** a sent email's status | `mailroom email` |
+| 📊 | **Reports** how many each group got after a send, and any failures | `mailroom report` |
 
 ### The email rules
 
@@ -131,6 +132,17 @@ Created: 2026-12-15T03:09:10.142Z
 Sent 24 emails at most 5 at once in 1.6 seconds.
 ```
 
+```bash
+uv run mailroom report
+```
+```text
+tea-curious: 8
+gift-buyers: 8
+daily-drinkers: 8
+No failures.
+```
+Every send writes `outbox/sent.json` with each email's id, recipient and status. `report` reads it back and exits with 1 if any email failed.
+
 ### Exit codes
 
 | Code | Meaning |
@@ -146,7 +158,7 @@ uv run pytest
 uv run pyright
 ```
 
-66 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
+67 tests, written before the code, from expected answers chosen by hand. None of them need the mail server.
 Every function has type hints, and pyright must be clean.
 
 ## Project layout
@@ -159,6 +171,7 @@ mailroom/
 │   ├── issue.py         the Issue class: subject, preview, body, links, personalize
 │   ├── checks.py        the email rules, and each problem's line number
 │   ├── plan.py          the send plan written to and read from JSON
+│   ├── report.py        what was sent (outbox/sent.json), counted per group
 │   ├── sending.py       talking to the mail server: guards, retry, idempotency, async
 │   ├── sending_sdk.py   the same send with the vendor's SDK, kept to compare
 │   └── send_date.py     the send date and the run date
