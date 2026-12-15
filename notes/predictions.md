@@ -72,3 +72,4 @@ actually happened and what surprised you.
 | 7 Modify: case 13, issue-01 with `Preview:` and nothing after it | One problem: preview is empty | | |
 | 7 Modify: run tests before the fix | The new test fails because the code doesn't check for an empty preview yet. "1 failed, 31 passed" | Exactly that: `1 failed, 31 passed`, `assert [] == ['preview is empty']` | |
 | 7 Modify: run tests after the empty-preview fix | (not filled in yet: Mevrick was away) | `32 passed in 0.02s`. No expected answer changed. issue-01 still prints `OK` | |
+| 8: which tests break when the code moves, and why? | (Claude's answer, Mevrick to review) All 32 break at once, before any test runs: the test file says `from mailroom import check_issue, ...`, and once the functions move out of `__init__.py` into their own modules, Python can't find those names in `mailroom`. Fixing only the import line brings all 32 back | | |
