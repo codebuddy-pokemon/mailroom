@@ -33,7 +33,7 @@ practice mail server.
 
 ## How I learn
 
-- I am new to Python. I have completed the Agent Factory programming fundamentals up to 15.9 (human approval, scaled by risk).
+- I am new to Python. I have completed the Agent Factory programming fundamentals up to 15.10 (after the merge).
 - Write code using only what I have learned so far.
 - If you need something new, name it in one line and let me decide whether to use it.
 - Before running new code, ask me to predict what it will do. I record predictions in
