@@ -29,10 +29,11 @@ practice mail server.
 - Every change goes on a branch and arrives as a pull request.
 - A pull request shows its evidence.
 - The checks must pass before a merge.
+- Reviewers read REVIEW.md.
 
 ## How I learn
 
-- I am new to Python. I have completed the Agent Factory programming fundamentals up to 15.8 (checks that block).
+- I am new to Python. I have completed the Agent Factory programming fundamentals up to 15.6 (rules the reviewer reads) and 15.7 (AI review on every pull request).
 - Write code using only what I have learned so far.
 - If you need something new, name it in one line and let me decide whether to use it.
 - Before running new code, ask me to predict what it will do. I record predictions in

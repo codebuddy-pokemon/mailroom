@@ -1,0 +1,39 @@
+# Claude reviews every pull request against REVIEW.md and leaves one comment.
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+jobs:
+  claude-review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Review against REVIEW.md
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are reviewing a pull request for Mailroom.
+            1. Read REVIEW.md in the repository. It lists what a reviewer checks, taken from AGENTS.md.
+            2. Read the pull request with `gh pr view` and its changes with `gh pr diff`.
+            3. Check the changes against every rule in REVIEW.md. Do not invent rules of your own.
+            4. Post ONE comment on the pull request with `gh pr comment`. For each problem, quote the
+               REVIEW.md rule it breaks and point at the file and line. If no rule is broken, say so,
+               and name the rules you checked.
+            Keep it short and plain.
+          claude_args: '--allowed-tools "Read,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"'
