@@ -3,7 +3,8 @@
 
 from datetime import date
 
-from mailroom import count_subscribers, count_in_group, is_new, count_new, first_monday, check_subject, check_issue, check_issue_with_lines
+from mailroom.subscribers import count_subscribers, count_in_group, is_new, count_new, first_monday
+from mailroom.checks import check_subject, check_issue, check_issue_with_lines
 
 PATH = "data/subscribers.csv"
 RUN_DATE = date(2026, 11, 20)

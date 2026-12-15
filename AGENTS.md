@@ -13,6 +13,7 @@ practice mail server.
 - Commit and push after every step.
 - Subject and preview length count what Python's `len()` counts. An emoji with a
   skin tone counts as 2, even though a reader sees 1.
+- One module per job. Only the commands module prints.
 
 ## How I learn
 
