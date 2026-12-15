@@ -1,41 +1,76 @@
 # Subscribers and dates: reading the list, counting, and who is new.
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 
 
-@dataclass
-class Subscriber:
+class Subscriber(BaseModel):
+    # The model checks the shape of every field before any code uses it.
     first_name: str
     last_name: str
-    email: str
-    group: str
+    email: EmailStr
+    group: Literal["tea-curious", "gift-buyers", "daily-drinkers"]
     joined_on: date
-    consent: str
+    consent: str = Field(min_length=1)
 
     @property
     def full_name(self) -> str:
         return self.first_name + " " + self.last_name
 
 
-def read_subscribers(path: str) -> list[Subscriber]:
+@dataclass
+class Rejected:
+    # A row the model turned away, and why.
+    first_name: str
+    last_name: str
+    reason: str
+
+
+def subscriber_from_line(line: str) -> Subscriber:
     # The only place that knows the order of the columns in the file:
     # first_name,last_name,email,group,joined_on,consent
+    parts = line.split(",")
+    return Subscriber.model_validate(
+        {
+            "first_name": parts[0],
+            "last_name": parts[1],
+            "email": parts[2],
+            "group": parts[3],
+            "joined_on": parts[4],
+            "consent": parts[5],
+        }
+    )
+
+
+def read_subscribers(path: str) -> list[Subscriber]:
     with open(path) as file:
         lines = file.read().splitlines()
     subscribers = []
     # The first line is the header, not a subscriber.
     for line in lines[1:]:
-        parts = line.split(",")
-        subscriber = Subscriber(
-            first_name=parts[0],
-            last_name=parts[1],
-            email=parts[2],
-            group=parts[3],
-            joined_on=date.fromisoformat(parts[4]),
-            consent=parts[5],
-        )
-        subscribers = subscribers + [subscriber]
+        subscribers = subscribers + [subscriber_from_line(line)]
     return subscribers
+
+
+def import_subscribers(path: str) -> tuple[list[Subscriber], list[Rejected]]:
+    # Every row goes through the model. Good rows are accepted;
+    # bad rows are rejected with the model's reason, and the rest carry on.
+    with open(path) as file:
+        lines = file.read().splitlines()
+    accepted = []
+    rejected = []
+    for line in lines[1:]:
+        try:
+            accepted = accepted + [subscriber_from_line(line)]
+        except ValidationError as error:
+            parts = line.split(",")
+            reasons = []
+            for problem in error.errors():
+                reasons = reasons + [str(problem["loc"][0]) + ": " + problem["msg"]]
+            rejected = rejected + [Rejected(parts[0], parts[1], "; ".join(reasons))]
+    return accepted, rejected
 
 
 def count_subscribers(subscribers: list[Subscriber]) -> int:
