@@ -39,6 +39,10 @@ def print_problems(rejected: list[Rejected]) -> None:
         print("row " + str(problem.row) + ": " + problem.first_name + " " + problem.last_name + " - " + problem.reason)
 
 
+def log_retry(try_number: int, wait: float) -> None:
+    print("try " + str(try_number) + " failed, waiting " + str(wait) + " seconds")
+
+
 def run(words: list[str]) -> None:
     path = "data/subscribers.csv"
     if words == ["subscribers"]:
@@ -153,7 +157,7 @@ def run(words: list[str]) -> None:
             sys.exit(1)
         # One practice email has no subscriber behind it, so the greeting says "Hi there,".
         key = idempotency_key(Path(words[1]).stem, words[3])
-        status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"), key)
+        status_code, email_id = send_email(words[3], issue.subject, fill_text(issue, "there"), key, log_retry)
         print("Status code:", status_code)
         print("Id:", email_id)
         email = get_email(email_id)
