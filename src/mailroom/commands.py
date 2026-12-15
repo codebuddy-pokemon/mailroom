@@ -14,6 +14,7 @@ from mailroom.send_date import BadRunDate, read_run_date
 from mailroom.checks import check_issue_with_lines
 from mailroom.report import SentLog, write_sent, read_sent, group_counts, failures
 from mailroom.plan import write_plan, read_plan, check_plan, fill_text, build_plan
+from mailroom.guard import guard
 from mailroom.sending import SendRefused, SendFailed, send_email, get_email, send_one_by_one, send_at_once, idempotency_key
 
 
@@ -26,6 +27,9 @@ def main() -> None:
         sys.exit(2)
     except WrongColumnsError as error:
         print("Stopped: the first line of " + str(error) + " must be exactly: " + COLUMNS)
+        sys.exit(2)
+    except MissingSubscribersFile as error:
+        print("Stopped: " + str(error) + ".")
         sys.exit(2)
     except BadRunDate as error:
         print("Stopped: " + str(error) + ".")
@@ -50,8 +54,31 @@ def log_retry(try_number: int, wait: float) -> None:
     print("try " + str(try_number) + " failed, waiting " + str(wait) + " seconds")
 
 
+class MissingSubscribersFile(Exception):
+    pass
+
+
+def take_subscribers_option(words: list[str]) -> tuple[str, list[str]]:
+    # "--subscribers <csv file>" picks another subscriber list, like the studio's.
+    # Gives back the file and the words without the option.
+    if "--subscribers" not in words:
+        return "data/subscribers.csv", words
+    place = words.index("--subscribers")
+    if place + 1 >= len(words):
+        raise MissingSubscribersFile("--subscribers needs a csv file after it")
+    return words[place + 1], words[:place] + words[place + 2:]
+
+
 def run(words: list[str]) -> None:
-    path = "data/subscribers.csv"
+    path, words = take_subscribers_option(words)
+    if words == ["guard"]:
+        # A Claude Code hook pipes its tool call in. Exit 2 blocks the call,
+        # and what we print to standard error goes back to Claude.
+        reason = guard(sys.stdin.read())
+        if reason != "":
+            print("Mailroom guard: " + reason + ".", file=sys.stderr)
+            sys.exit(2)
+        sys.exit(0)
     if words == ["subscribers"]:
         subscribers, rejected = import_subscribers(path)
         print("Total:", count_subscribers(subscribers))
@@ -205,3 +232,5 @@ def run(words: list[str]) -> None:
         print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
         print("       uv run mailroom email <id>")
         print("       uv run mailroom report")
+        print("       uv run mailroom guard   (reads a Claude Code hook's tool call on standard input)")
+        print("Add --subscribers <csv file> to subscribers, send or report to use another list.")
